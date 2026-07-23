@@ -1,1 +1,10 @@
 .kiro/specs/soccer-pvp-game/.config.kiro
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Coverage
+coverage/

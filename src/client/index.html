@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Soccer PvP</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #1a1a2e;
+      color: #eee;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    #game-container {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    canvas#game {
+      border: 2px solid #333;
+      border-radius: 8px;
+      background: #0f0f23;
+    }
+
+    #controls {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    #power-btn {
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      background: #e94560;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #power-btn:hover {
+      background: #ff6b6b;
+    }
+
+    #power-btn:active {
+      background: #c0392b;
+    }
+
+    #power-btn.power-activated {
+      background: #f1c40f;
+      transform: scale(1.1);
+      transition: background 0.05s, transform 0.05s;
+    }
+
+    #status.reconnecting {
+      color: #e67e22;
+      animation: blink 1s infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    #lobby {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #lobby input {
+      padding: 8px 12px;
+      font-size: 14px;
+      border: 1px solid #444;
+      border-radius: 4px;
+      background: #16213e;
+      color: #eee;
+      width: 200px;
+      text-align: center;
+    }
+
+    #lobby button {
+      padding: 10px 20px;
+      font-size: 14px;
+      background: #0f3460;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    #lobby button:hover {
+      background: #1a5276;
+    }
+
+    #status {
+      font-size: 14px;
+      color: #aaa;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div id="lobby">
+      <h2>Soccer PvP</h2>
+      <input id="room-input" type="text" placeholder="Enter room code" />
+      <div style="display: flex; gap: 8px;">
+        <button id="create-btn">Create Room</button>
+        <button id="join-btn">Join Room</button>
+      </div>
+      <p id="status">Enter a room code or create a new room</p>
+    </div>
+    <canvas id="game" width="900" height="900" style="display: none;"></canvas>
+    <div id="controls" style="display: none;">
+      <button id="power-btn">Activate Power</button>
+    </div>
+  </div>
+  <script type="module" src="./client.js"></script>
+</body>
+</html>

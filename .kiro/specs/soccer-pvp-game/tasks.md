@@ -6,20 +6,20 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
 
 ## Tasks
 
-- [ ] 1. Set up project structure and core interfaces
-  - [ ] 1.1 Initialize project with TypeScript, Express, Socket.io, and Vitest
+- [x] 1. Set up project structure and core interfaces
+  - [x] 1.1 Initialize project with TypeScript, Express, Socket.io, and Vitest
     - Create package.json with dependencies: socket.io, socket.io-client, express, uuid
     - Create tsconfig.json with strict mode for server and client
     - Create directory structure: src/server/, src/client/, src/shared/, tests/
     - Set up Vitest config with fast-check for property-based testing
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6_
 
-  - [ ] 1.2 Define shared data models and interfaces
+  - [x] 1.2 Define shared data models and interfaces
     - Create src/shared/types.ts with Vec2, BallState, GapState, PowerUpType, PowerUpSpawn, PowerQueue, ActiveEffect, GameState, RoomState, PlayerInfo, GameConfig interfaces
     - Create src/shared/constants.ts with default GameConfig values
     - _Requirements: 1.1, 3.1, 4.4, 5.1, 6.7_
 
-  - [ ] 1.3 Implement configuration validation
+  - [x] 1.3 Implement configuration validation
     - Create src/server/config-validator.ts
     - Validate arenaRadius > 4 * ballRadius
     - Validate gapSize in (0, π)
@@ -30,21 +30,21 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - On failure: report all failing parameters with constraint info, exit non-zero
     - _Requirements: 13.1, 13.2, 13.3, 13.4, 13.5, 13.6, 13.7, 13.8_
 
-  - [ ]* 1.4 Write property test for configuration validation
+  - [x]* 1.4 Write property test for configuration validation
     - **Property 13: Configuration Validation**
     - **Validates: Requirements 13.1, 13.2, 13.3, 13.4, 13.5**
 
-- [ ] 2. Implement physics simulation
-  - [ ] 2.1 Implement vector math utilities
+- [x] 2. Implement physics simulation
+  - [x] 2.1 Implement vector math utilities
     - Create src/shared/vec2.ts with magnitude, normalize, dot, add, scale, subtract functions
     - Implement normalizeAngle and isAngleInArc helper functions
     - _Requirements: 1.3, 3.2, 3.3_
 
-  - [ ]* 2.2 Write property tests for vector math
+  - [x]* 2.2 Write property tests for vector math
     - **Property 10: Gap Continuity** (normalizeAngle idempotence)
     - **Validates: Requirements 3.1, 3.2**
 
-  - [ ] 2.3 Implement core physics step
+  - [x] 2.3 Implement core physics step
     - Create src/server/physics.ts implementing PhysicsSimulation interface
     - Apply gravity to non-frozen balls (y-velocity += gravity * dt)
     - Apply friction multiplier to both velocity components
@@ -57,15 +57,15 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Post-tick verification: ensure balls within arena bounds
     - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 11.1, 11.2, 11.3, 11.4_
 
-  - [ ]* 2.4 Write property tests for physics simulation
+  - [x]* 2.4 Write property tests for physics simulation
     - **Property 1: Ball Containment**
     - **Validates: Requirements 1.3, 1.4, 11.3**
 
-  - [ ]* 2.5 Write property test for frozen ball immobility
+  - [x]* 2.5 Write property test for frozen ball immobility
     - **Property 2: Frozen Ball Immobility**
     - **Validates: Requirements 1.5, 2.3**
 
-  - [ ] 2.6 Implement ball-to-ball collision resolution
+  - [x] 2.6 Implement ball-to-ball collision resolution
     - Compute collision normal between overlapping balls
     - Calculate elastic impulse transfer scaled by restitution
     - Apply velocity changes only to non-frozen balls
@@ -73,35 +73,35 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Skip resolution if balls are separating or both frozen or distance is zero
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
-  - [ ]* 2.7 Write property test for ball-to-ball separation
+  - [x]* 2.7 Write property test for ball-to-ball separation
     - **Property 11: Ball-to-Ball Separation**
     - **Validates: Requirements 2.2**
 
-  - [ ]* 2.8 Write property test for physics forces application
+  - [x]* 2.8 Write property test for physics forces application
     - **Property 12: Physics Forces Application**
     - **Validates: Requirements 1.1, 1.2**
 
-  - [ ] 2.9 Implement random impulse system
+  - [x] 2.9 Implement random impulse system
     - Create impulse timer tracking elapsed time
     - Apply random-direction impulse to non-frozen balls when timer triggers
     - Magnitude between 50% and 100% of configured strength
     - Reset timer after application
     - _Requirements: 1.7_
 
-  - [ ]* 2.10 Write property test for dt clamping
+  - [x]* 2.10 Write property test for dt clamping
     - **Property 17: dt Clamping**
     - **Validates: Requirements 11.2**
 
-- [ ] 3. Checkpoint - Ensure all physics tests pass
+- [x] 3. Checkpoint - Ensure all physics tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 4. Implement scoring system and gap rotation
-  - [ ] 4.1 Implement gap rotation
+- [x] 4. Implement scoring system and gap rotation
+  - [x] 4.1 Implement gap rotation
     - Create gap update logic: angle += rotationSpeed * dt
     - Normalize angle to [0, 2π) after each update
     - _Requirements: 3.1, 3.2_
 
-  - [ ] 4.2 Implement goal detection
+  - [x] 4.2 Implement goal detection
     - Create src/server/scoring.ts implementing ScoringSystem interface
     - Check if ball is at/beyond arena boundary
     - Calculate ball's angular position relative to center
@@ -109,11 +109,11 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Handle same-tick tie-breaking (lowest player index wins)
     - _Requirements: 3.3, 3.9_
 
-  - [ ]* 4.3 Write property test for goal attribution
+  - [x]* 4.3 Write property test for goal attribution
     - **Property 6: Goal Attribution**
     - **Validates: Requirements 3.3**
 
-  - [ ] 4.4 Implement post-goal reset
+  - [x] 4.4 Implement post-goal reset
     - Reset both balls to random positions (20%-70% of arena radius, 4+ ball radii apart)
     - Set velocity to zero on both balls
     - Clear all active power-up effects atomically with removing uncollected spawns
@@ -121,36 +121,36 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Increment scoring player's score
     - _Requirements: 3.4, 3.5, 3.6, 3.7, 3.8_
 
-  - [ ]* 4.4a Write property tests for post-goal state reset
+  - [x]* 4.4a Write property tests for post-goal state reset
     - **Property 4: Score Monotonicity**
     - **Validates: Requirements 3.4**
     - **Property 16: Post-Goal State Reset**
     - **Validates: Requirements 3.5, 3.6, 5.6**
 
-- [ ] 5. Implement power-up system
-  - [ ] 5.1 Implement power-up spawning
+- [x] 5. Implement power-up system
+  - [x] 5.1 Implement power-up spawning
     - Create src/server/powerups.ts implementing PowerUpSystem interface
     - Spawn at configured intervals (10s playing, 5s sudden death)
     - Random position within 70% arena radius
     - Uniform random type selection (accelerate, freeze, darken)
     - _Requirements: 4.1, 4.2, 4.3, 4.4_
 
-  - [ ]* 5.2 Write property test for power-up spawn position
+  - [x]* 5.2 Write property test for power-up spawn position
     - **Property 14: Power-up Spawn Position Bound**
     - **Validates: Requirements 4.3**
 
-  - [ ] 5.3 Implement power-up collection
+  - [x] 5.3 Implement power-up collection
     - Detect ball-powerup collision (ball radius + 10px)
     - Mark collected power-up as inactive
     - Add to collecting player's queue
     - Handle same-tick tie-breaking (first-evaluated player wins)
     - _Requirements: 4.5, 4.6, 4.7, 4.8_
 
-  - [ ]* 5.4 Write property test for power-up uniqueness
+  - [x]* 5.4 Write property test for power-up uniqueness
     - **Property 9: Power-up Uniqueness**
     - **Validates: Requirements 4.5, 4.6**
 
-  - [ ] 5.5 Implement power-up queue management
+  - [x] 5.5 Implement power-up queue management
     - Maintain exactly maxQueueSize slots per player (null-padded)
     - Place in lowest-index null slot when space available
     - FIFO discard on overflow (remove index 0, shift left, add at end)
@@ -158,11 +158,11 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Freeze queue during goal scoring
     - _Requirements: 5.1, 5.2, 5.3, 5.4, 5.5, 5.6_
 
-  - [ ]* 5.6 Write property test for queue size invariant
+  - [x]* 5.6 Write property test for queue size invariant
     - **Property 3: Queue Size Invariant**
     - **Validates: Requirements 5.1, 5.2, 5.3, 5.4**
 
-  - [ ] 5.7 Implement power-up activation and effects
+  - [x] 5.7 Implement power-up activation and effects
     - Accelerate: multiply player's ball velocity by multiplier, set accelerated flag
     - Freeze: freeze opponent's ball
     - Darken: add active effect for opponent client rendering
@@ -171,15 +171,15 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Reject activation if queue empty (return empty_queue error)
     - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8_
 
-  - [ ]* 5.8 Write property test for effect duration bound
+  - [x]* 5.8 Write property test for effect duration bound
     - **Property 7: Effect Duration Bound**
     - **Validates: Requirements 6.4, 6.5**
 
-- [ ] 6. Checkpoint - Ensure all power-up and scoring tests pass
+- [x] 6. Checkpoint - Ensure all power-up and scoring tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 7. Implement match flow and game engine
-  - [ ] 7.1 Implement match phase state machine
+- [x] 7. Implement match flow and game engine
+  - [x] 7.1 Implement match phase state machine
     - Create src/server/game-engine.ts implementing GameEngine interface
     - Implement phase transitions: waiting → countdown → playing → (sudden_death | ended) → ended
     - Countdown: decrement timer, transition to playing when zero
@@ -188,30 +188,30 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Set winner on transition to ended
     - _Requirements: 7.1, 7.2, 7.3, 7.4, 7.5, 7.6, 7.7, 7.8_
 
-  - [ ]* 7.2 Write property tests for match flow
+  - [x]* 7.2 Write property tests for match flow
     - **Property 5: Phase Ordering**
     - **Validates: Requirements 7.3, 7.4, 7.5, 7.7**
     - **Property 8: Sudden Death Termination**
     - **Validates: Requirements 7.6**
 
-  - [ ] 7.3 Implement fixed-rate game loop
+  - [x] 7.3 Implement fixed-rate game loop
     - Run physics step, power-up update, gap rotation, scoring check, match timer each tick
     - Coordinate all subsystems per tick
     - Produce serializable GameState for broadcast
     - _Requirements: 8.1, 8.4_
 
-  - [ ] 7.4 Implement rate limiting for power activation
+  - [x] 7.4 Implement rate limiting for power activation
     - Track last successful activation timestamp per player
     - Reject activations within 1 second of last success
     - Allow first activation without constraint
     - _Requirements: 12.1, 12.2, 12.3_
 
-  - [ ]* 7.5 Write property test for rate limiting
+  - [x]* 7.5 Write property test for rate limiting
     - **Property 15: Rate Limiting**
     - **Validates: Requirements 12.1, 12.2**
 
-- [ ] 8. Implement room management and networking
-  - [ ] 8.1 Implement Room Manager
+- [x] 8. Implement room management and networking
+  - [x] 8.1 Implement Room Manager
     - Create src/server/room-manager.ts implementing RoomManager interface
     - Generate unique room codes (4-8 alphanumeric characters)
     - Track player connections per room (max 2)
@@ -220,14 +220,14 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Destroy room if player disconnects during waiting phase
     - _Requirements: 9.1, 9.2, 9.3, 9.4, 9.8, 9.9_
 
-  - [ ] 8.2 Implement disconnection and reconnection handling
+  - [x] 8.2 Implement disconnection and reconnection handling
     - Pause physics, match timer, and power-up spawning on disconnect
     - Start 30-second reconnection timer
     - Resume from exact state on reconnect
     - Declare connected player as winner on timeout
     - _Requirements: 9.5, 9.6, 9.7_
 
-  - [ ] 8.3 Implement Socket.io server integration
+  - [x] 8.3 Implement Socket.io server integration
     - Create src/server/index.ts as main entry point
     - Validate configuration before accepting connections
     - Set up Socket.io event handlers: create_room, join_room, activate_power, disconnect
@@ -237,21 +237,21 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Validate player identity and room membership on activate_power
     - _Requirements: 8.1, 8.2, 8.3, 8.4, 3.7, 7.8, 13.8_
 
-  - [ ]* 8.4 Write property test for GameState serialization
+  - [x]* 8.4 Write property test for GameState serialization
     - **Property 18: GameState Serialization Round-Trip**
     - **Validates: Requirements 8.3**
 
-- [ ] 9. Checkpoint - Ensure server tests pass end-to-end
+- [x] 9. Checkpoint - Ensure server tests pass end-to-end
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 10. Implement client rendering
-  - [ ] 10.1 Create HTML page and Canvas setup
+- [x] 10. Implement client rendering
+  - [x] 10.1 Create HTML page and Canvas setup
     - Create src/client/index.html with canvas element and power activation button
     - Create src/client/client.ts with Socket.io client connection
     - Set up canvas sizing and coordinate system (center-origin)
     - _Requirements: 10.1, 10.4_
 
-  - [ ] 10.2 Implement arena and game element rendering
+  - [x] 10.2 Implement arena and game element rendering
     - Draw circular arena boundary with gap as a break in the arc
     - Draw both balls with distinct player colors (blue/red)
     - Draw frozen balls with ice visual overlay
@@ -259,26 +259,26 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Draw countdown number at arena center during countdown phase
     - _Requirements: 10.1, 10.2, 10.3, 10.6, 10.7_
 
-  - [ ] 10.3 Implement HUD and darken effect rendering
+  - [x] 10.3 Implement HUD and darken effect rendering
     - Render scores, remaining time, match phase, and queue contents
     - Implement darken effect: hide arena/balls/gap, keep HUD and power-ups visible
     - Handle out-of-order state by discarding older timestamps
     - Skip rendering if next state arrives before current render completes
     - _Requirements: 10.4, 10.5, 8.5, 8.6_
 
-  - [ ] 10.4 Implement client input handling and Socket.io events
+  - [x] 10.4 Implement client input handling and Socket.io events
     - Wire power activation button to emit activate_power event
     - Listen for game_state, room_created, joined, goal_scored events
     - Store player index and render accordingly
     - _Requirements: 8.2, 6.3_
 
-- [ ] 11. Wire everything together and integration test
-  - [ ] 11.1 Create Express static file server for client assets
+- [x] 11. Wire everything together and integration test
+  - [x] 11.1 Create Express static file server for client assets
     - Serve compiled client files from Express
     - Set up build script to compile client TypeScript
     - _Requirements: 8.1_
 
-  - [ ] 11.2 End-to-end wiring and smoke test
+  - [x] 11.2 End-to-end wiring and smoke test
     - Verify two clients can connect, create/join room, play a full match
     - Verify goal scoring triggers correct reset and broadcast
     - Verify power-up collection, queueing, and activation work through network
@@ -286,7 +286,7 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - Write integration tests using simulated Socket.io connections
     - _Requirements: 8.1, 8.2, 9.1, 9.2, 9.5, 9.6, 9.7_
 
-- [ ] 12. Final checkpoint - Ensure all tests pass
+- [x] 12. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes
