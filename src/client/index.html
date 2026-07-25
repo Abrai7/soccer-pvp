@@ -2,13 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Soccer PvP</title>
   <style>
     * {
       margin: 0;
       padding: 0;
       box-sizing: border-box;
+    }
+
+    html, body {
+      overflow: hidden;
+      height: 100%;
+      width: 100%;
+      position: fixed;
+      touch-action: manipulation;
     }
 
     body {
@@ -19,7 +27,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      min-height: 100vh;
+      min-height: 100%;
     }
 
     #game-container {
@@ -34,6 +42,8 @@
       border: 2px solid #333;
       border-radius: 8px;
       background: #0f0f23;
+      display: block;
+      margin: 0 auto;
     }
 
     #controls {
@@ -115,6 +125,7 @@
       font-size: 14px;
       color: #aaa;
       margin-top: 8px;
+      text-align: center;
     }
 
     #match-end-modal {
@@ -305,6 +316,8 @@
       max-width: 900px;
       min-height: 80vh;
       padding: 32px 24px;
+      overflow-y: auto;
+      max-height: 100vh;
     }
 
     #tutorial-section.visible {
@@ -444,6 +457,137 @@
     #back-from-tutorial:hover {
       background: #1a5276;
     }
+
+    /* Mobile power slot buttons */
+    #mobile-power-slots {
+      display: none;
+      gap: 8px;
+      justify-content: center;
+      padding: 4px 0;
+    }
+
+    .mobile-slot {
+      width: 56px;
+      height: 56px;
+      font-size: 24px;
+      background: #16213e;
+      color: #eee;
+      border: 2px solid #444;
+      border-radius: 12px;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mobile-slot:active {
+      background: #1a5276;
+      border-color: #f1c40f;
+      transform: scale(0.95);
+    }
+
+    #mobile-event-text {
+      font-size: 13px;
+      color: #ccc;
+      text-align: center;
+      min-height: 18px;
+      padding: 2px 0;
+    }
+
+    /* Goal celebration overlay */
+    #goal-celebration {
+      display: none;
+      position: fixed;
+      z-index: 80;
+      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #goal-celebration.active {
+      display: flex;
+      animation: goalFadeInOut 2s ease-in-out forwards;
+    }
+
+    #goal-celebration img {
+      max-width: 70%;
+      max-height: 50%;
+      object-fit: contain;
+    }
+
+    @keyframes goalFadeInOut {
+      0% { opacity: 0; }
+      25% { opacity: 1; }
+      75% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+
+    /* Responsive / Mobile styles */
+    @media (max-width: 768px) {
+      body {
+        justify-content: center;
+        padding-top: 0;
+      }
+
+      #game-container {
+        gap: 4px;
+      }
+
+      canvas#game {
+        max-width: calc(100vw - 8px);
+        max-height: calc(100vw - 8px);
+        margin-top: 4px;
+      }
+
+      #tutorial-section {
+        min-height: auto;
+        max-height: 100vh;
+        padding: 16px 12px;
+        gap: 12px;
+        overflow-y: auto;
+      }
+
+      .tutorial-content {
+        min-height: auto;
+        max-height: 60vh;
+        overflow-y: auto;
+      }
+
+      .power-card {
+        min-height: auto;
+        padding: 16px;
+      }
+
+      .power-card .power-icon {
+        width: 150px;
+        height: 150px;
+        min-width: 150px;
+        min-height: 150px;
+      }
+
+      #lobby input {
+        width: 80vw;
+        max-width: 280px;
+      }
+
+      .ball-rail {
+        gap: 8px;
+        padding: 6px 10px;
+      }
+
+      .ball-option {
+        width: 48px;
+        height: 48px;
+      }
+
+      .ball-option img {
+        width: 34px;
+        height: 34px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -474,6 +618,15 @@
       <p id="status">Enter a room code or create a new room</p>
     </div>
     <canvas id="game" width="700" height="700" style="display: none;"></canvas>
+    <div id="goal-celebration">
+      <img src="./assets/field/goal_celebration.png" alt="Goal!" />
+    </div>
+    <div id="mobile-power-slots">
+      <button data-slot="0" class="mobile-slot">-</button>
+      <button data-slot="1" class="mobile-slot">-</button>
+      <button data-slot="2" class="mobile-slot">-</button>
+    </div>
+    <p id="mobile-event-text"></p>
   </div>
 
   <!-- Tutorial Section (outside game-container for full-width) -->
@@ -487,8 +640,9 @@
         <h3>Game Basics</h3>
         <p>Each player owns a ball bouncing inside a circular arena. Physics (gravity, friction) controls ball movement — you don't directly steer it.</p>
         <p><strong>Scoring:</strong> A rotating gap in the arena wall is the goal. When your ball fully exits through it, you score. Matches last 90 seconds with sudden death on ties.</p>
-        <p><strong>Parry (Click):</strong> Click anywhere on the arena right when your ball bounces off a wall or the opponent's ball. If timed correctly (within 200ms), your ball gets a 1.5x speed boost.</p>
-        <p><strong>Powers (A/S/D):</strong> Collect power-ups that appear on the field. Press A, S, or D to activate the power in slot 1, 2, or 3 respectively.</p>
+        <p><strong>Parry:</strong> Tap (mobile) or click (desktop) anywhere on the arena right when your ball bounces off a wall or the opponent's ball. If timed correctly (within 200ms), your ball gets a speed boost.</p>
+        <p><strong>Powers (Desktop):</strong> Collect power-ups that appear on the field. Press A, S, or D to activate the power in slot 1, 2, or 3.</p>
+        <p><strong>Powers (Mobile):</strong> Tap the power buttons below the arena to activate powers from your queue.</p>
         <p><strong>Gap Reset:</strong> After each goal, the gap resets to the top of the arena.</p>
       </div>
       <div class="tutorial-content" id="tutorial-powers" style="display: none;">
@@ -508,7 +662,7 @@
               <span class="power-name">Hide</span>
               <span class="power-desc">Opponent can't see the board for 3 seconds</span>
             </div>
-            <span class="power-emoji">●</span>
+            <span class="power-emoji">👁</span>
           </div>
           <div class="power-card">
             <img class="power-icon" src="./assets/powers/widen_gap.png" alt="Stretch" />

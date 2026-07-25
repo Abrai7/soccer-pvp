@@ -135,10 +135,10 @@ export function drawHUD(
 function drawScoreboard(ctx: CanvasRenderingContext2D, state: GameState, canvasWidth: number): void {
   const centerX = canvasWidth / 2;
   const y = 12;
-  const barHeight = 36;
-  const scoreWidth = 80; // wider score section
-  const timeWidth = 65;
-  const playerSectionWidth = 140;
+  const barHeight = 72;
+  const scoreWidth = 158;
+  const timeWidth = 123;
+  const playerSectionWidth = 270;
   const barWidth = timeWidth + playerSectionWidth * 2 + scoreWidth;
 
   const name0 = state.playerNames?.[0] || 'Player 1';
@@ -160,7 +160,7 @@ function drawScoreboard(ctx: CanvasRenderingContext2D, state: GameState, canvasW
   ctx.fillStyle = '#111111';
   ctx.fillRect(barLeft, y, timeWidth, barHeight);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 14px monospace';
+  ctx.font = 'bold 27px monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(timeText, barLeft + timeWidth / 2, y + barHeight / 2);
@@ -171,19 +171,19 @@ function drawScoreboard(ctx: CanvasRenderingContext2D, state: GameState, canvasW
   ctx.fillRect(p1Left, y, playerSectionWidth, barHeight);
 
   // Ball image (small) for P1
-  const imgSize = 20;
+  const imgSize = 40;
   const p1BallName = state.playerBalls?.[0] || 'Trionda';
   const p1Img = getBallImage(p1BallName);
   if (p1Img.complete) {
-    ctx.drawImage(p1Img, p1Left + 8, y + (barHeight - imgSize) / 2, imgSize, imgSize);
+    ctx.drawImage(p1Img, p1Left + 12, y + (barHeight - imgSize) / 2, imgSize, imgSize);
   }
 
   // Player 1 abbreviation
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 16px sans-serif';
+  ctx.font = 'bold 32px sans-serif';
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  ctx.fillText(abbr0, p1Left + playerSectionWidth - 10, y + barHeight / 2);
+  ctx.fillText(abbr0, p1Left + playerSectionWidth - 16, y + barHeight / 2);
 
   // --- Score center (wider, clear) ---
   const scoreLeft = p1Left + playerSectionWidth;
@@ -191,15 +191,15 @@ function drawScoreboard(ctx: CanvasRenderingContext2D, state: GameState, canvasW
   ctx.fillRect(scoreLeft, y, scoreWidth, barHeight);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 22px monospace';
+  ctx.font = 'bold 40px monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(`${state.scores[0]}`, scoreLeft + scoreWidth / 4, y + barHeight / 2);
   ctx.fillStyle = '#888888';
-  ctx.font = 'bold 16px monospace';
+  ctx.font = 'bold 32px monospace';
   ctx.fillText('-', scoreLeft + scoreWidth / 2, y + barHeight / 2);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 22px monospace';
+  ctx.font = 'bold 40px monospace';
   ctx.fillText(`${state.scores[1]}`, scoreLeft + (scoreWidth * 3) / 4, y + barHeight / 2);
 
   // --- Player 2 section ---
@@ -209,16 +209,16 @@ function drawScoreboard(ctx: CanvasRenderingContext2D, state: GameState, canvasW
 
   // Player 2 abbreviation
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 16px sans-serif';
+  ctx.font = 'bold 32px sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(abbr1, p2Left + 10, y + barHeight / 2);
+  ctx.fillText(abbr1, p2Left + 16, y + barHeight / 2);
 
   // Ball image (small) for P2
   const p2BallName = state.playerBalls?.[1] || 'Trionda';
   const p2Img = getBallImage(p2BallName);
   if (p2Img.complete) {
-    ctx.drawImage(p2Img, p2Left + playerSectionWidth - imgSize - 8, y + (barHeight - imgSize) / 2, imgSize, imgSize);
+    ctx.drawImage(p2Img, p2Left + playerSectionWidth - imgSize - 12, y + (barHeight - imgSize) / 2, imgSize, imgSize);
   }
 
   // --- Subtle border ---
@@ -316,8 +316,8 @@ function drawQueues(
   canvasHeight: number,
   padding: number
 ): void {
-  const dotRadius = 14;
-  const dotSpacing = 36;
+  const dotRadius = 21;
+  const dotSpacing = 54;
   const bottomY = canvasHeight - padding - dotRadius;
 
   const name0 = state.playerNames?.[0] || 'P1';
@@ -325,18 +325,19 @@ function drawQueues(
 
   // Player 1 queue (left side)
   const p1StartX = padding + dotRadius;
-  drawPlayerQueue(ctx, state.queues[0].slots, p1StartX, bottomY, dotRadius, dotSpacing, name0, myPlayerIndex === 0);
+  const showKeysDesktop = false; // Key labels removed entirely
+  drawPlayerQueue(ctx, state.queues[0].slots, p1StartX, bottomY, dotRadius, dotSpacing, name0, showKeysDesktop && myPlayerIndex === 0);
 
   // Player 2 queue (right side)
   const p2Slots = state.queues[1].slots;
   const p2TotalWidth = p2Slots.length * dotSpacing;
   const p2StartX = canvasWidth - padding - p2TotalWidth + dotRadius;
-  drawPlayerQueue(ctx, p2Slots, p2StartX, bottomY, dotRadius, dotSpacing, name1, myPlayerIndex === 1);
+  drawPlayerQueue(ctx, p2Slots, p2StartX, bottomY, dotRadius, dotSpacing, name1, showKeysDesktop && myPlayerIndex === 1);
 }
 
 const POWER_UP_ICONS: Record<PowerUpType, string> = {
   freeze: '❄',
-  darken: '●',
+  darken: '👁',
   widen_gap: '↔',
   block_gap: '🚫',
   reverse_queue: '🔄',
@@ -393,11 +394,11 @@ function drawPlayerQueue(
   showKeys?: boolean
 ): void {
   // Draw label
-  ctx.font = '12px sans-serif';
+  ctx.font = '18px sans-serif';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'bottom';
   ctx.fillStyle = '#aaaaaa';
-  ctx.fillText(label, startX - radius, y - radius - 4);
+  ctx.fillText(label, startX - radius, y - radius - 6);
 
   const keys = ['A', 'S', 'D'];
 
@@ -542,10 +543,10 @@ export function drawBalls(
     // Draw player name above the ball
     if (playerNames) {
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 11px sans-serif';
+      ctx.font = 'bold 16px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      ctx.fillText(playerNames[i], ball.position.x, ball.position.y - ball.radius - 8);
+      ctx.fillText(playerNames[i], ball.position.x, ball.position.y - ball.radius - 10);
     }
   }
 }
