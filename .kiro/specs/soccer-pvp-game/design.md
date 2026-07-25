@@ -1029,7 +1029,7 @@ render();
 ### Error Scenario 1: Player Disconnection
 
 **Condition**: A player's WebSocket connection drops during an active match
-**Response**: Pause the game, notify remaining player, start 30-second reconnection timer
+**Response**: Pause the game, notify remaining player, start 15-second reconnection timer
 **Recovery**: If player reconnects within timeout, resume game. If timeout expires, declare remaining player as winner.
 
 ### Error Scenario 2: Invalid Power Activation

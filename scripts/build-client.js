@@ -27,4 +27,10 @@ cpSync(
   join(outDir, 'index.html')
 );
 
+// Copy assets to dist/client/assets
+const assetsDir = join(rootDir, 'src', 'assets');
+const outAssetsDir = join(outDir, 'assets');
+mkdirSync(outAssetsDir, { recursive: true });
+cpSync(assetsDir, outAssetsDir, { recursive: true });
+
 console.log('Client build complete: dist/client/');

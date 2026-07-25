@@ -38,7 +38,7 @@ export class PowerUpSystem {
    * Creates a new power-up with random type and position within 70% of arena radius.
    */
   spawnPowerUp(config: GameConfig): PowerUpSpawn {
-    const types: PowerUpType[] = ['accelerate', 'freeze', 'darken'];
+    const types: PowerUpType[] = ['freeze', 'darken', 'widen_gap', 'block_gap', 'reverse_queue', 'reverse_score', 'steal_power', 'move_gap', 'spin_gap', 'magnet'];
     const type = types[Math.floor(Math.random() * types.length)];
 
     // Random position inside arena (within 70% radius)

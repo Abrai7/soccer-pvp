@@ -1,6 +1,49 @@
 import { GameState, ActiveEffect, PowerUpType, GapState, BallState, PowerUpSpawn } from '../shared/types.js';
 import { DEFAULT_CONFIG } from '../shared/constants.js';
 
+// --- Background image loading ---
+const fieldBackground = new Image();
+fieldBackground.src = './assets/field/background.png';
+
+// --- Ball image loading ---
+const ballImages: Map<string, HTMLImageElement> = new Map();
+const BALL_TYPES = ['Trionda', 'Al_Rihla', 'Telstar'];
+let ballImageLoaded = false;
+
+// Preload all ball images
+for (const name of BALL_TYPES) {
+  const img = new Image();
+  img.src = `./assets/balls/${name}.png`;
+  img.onload = () => { ballImageLoaded = true; };
+  ballImages.set(name, img);
+}
+
+/** Get a ball image by name. Falls back to Trionda. */
+function getBallImage(name: string): HTMLImageElement {
+  return ballImages.get(name) || ballImages.get('Trionda')!;
+}
+
+// --- Ball rotation tracking ---
+// Accumulated rotation angle per ball (derived from velocity)
+const ballRotations: [number, number] = [0, 0];
+
+/**
+ * Update ball rotation angles based on velocity.
+ * The ball rotates proportional to its horizontal + vertical speed,
+ * simulating a rolling soccer ball.
+ */
+export function updateBallRotations(balls: [BallState, BallState], dt: number): void {
+  for (let i = 0; i < 2; i++) {
+    const ball = balls[i];
+    // Rotation speed based on total velocity magnitude divided by ball circumference
+    const speed = Math.sqrt(ball.velocity.x * ball.velocity.x + ball.velocity.y * ball.velocity.y);
+    const angularVelocity = speed / ball.radius; // radians per second
+    // Direction: use atan2 of velocity to determine spin direction
+    const direction = ball.velocity.x >= 0 ? 1 : -1;
+    ballRotations[i] += angularVelocity * dt * direction;
+  }
+}
+
 // --- Out-of-order state handling (Req 8.6) ---
 let lastRenderedTimestamp = 0;
 let frameCounter = 0;
@@ -58,7 +101,8 @@ export function drawHUD(
   state: GameState,
   myPlayerIndex: number,
   canvasWidth: number,
-  canvasHeight: number
+  canvasHeight: number,
+  eventText?: string
 ): void {
   // Reset to screen coordinates
   ctx.save();
@@ -66,39 +110,136 @@ export function drawHUD(
 
   const padding = 16;
 
-  // --- Scores: top center ---
-  ctx.font = 'bold 24px sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(
-    `P1: ${state.scores[0]}  -  P2: ${state.scores[1]}`,
-    canvasWidth / 2,
-    padding
-  );
-
-  // --- Time remaining: top right ---
-  ctx.font = '18px sans-serif';
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = '#cccccc';
-  const timeText =
-    state.matchPhase === 'sudden_death'
-      ? 'SD'
-      : `${Math.max(0, Math.ceil(state.timeRemaining))}s`;
-  ctx.fillText(timeText, canvasWidth - padding, padding);
-
-  // --- Match phase: top left ---
-  ctx.font = '16px sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
-  ctx.fillStyle = getPhaseColor(state.matchPhase);
-  ctx.fillText(formatPhase(state.matchPhase), padding, padding);
+  // --- TV-Style Scoreboard (top center) ---
+  drawScoreboard(ctx, state, canvasWidth);
 
   // --- Queue contents: bottom ---
   drawQueues(ctx, state, myPlayerIndex, canvasWidth, canvasHeight, padding);
 
+  // --- Event text (centered between queues) ---
+  if (eventText) {
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(eventText, canvasWidth / 2, canvasHeight - padding - 4);
+  }
+
   ctx.restore();
+}
+
+/**
+ * Draws a TV-style scoreboard at the top of the screen.
+ * Layout: [TIME] | [BALL_IMG ABR] [SCORE - SCORE] [ABR BALL_IMG]
+ */
+function drawScoreboard(ctx: CanvasRenderingContext2D, state: GameState, canvasWidth: number): void {
+  const centerX = canvasWidth / 2;
+  const y = 12;
+  const barHeight = 36;
+  const scoreWidth = 80; // wider score section
+  const timeWidth = 65;
+  const playerSectionWidth = 140;
+  const barWidth = timeWidth + playerSectionWidth * 2 + scoreWidth;
+
+  const name0 = state.playerNames?.[0] || 'Player 1';
+  const name1 = state.playerNames?.[1] || 'Player 2';
+  const abbr0 = name0.substring(0, 3).toUpperCase();
+  const abbr1 = name1.substring(0, 3).toUpperCase();
+
+  // Format time as MM:SS
+  const totalSeconds = Math.max(0, Math.ceil(state.timeRemaining));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  const timeText = state.matchPhase === 'sudden_death'
+    ? 'S.D.'
+    : `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+
+  const barLeft = centerX - barWidth / 2;
+
+  // --- Time section (far left) ---
+  ctx.fillStyle = '#111111';
+  ctx.fillRect(barLeft, y, timeWidth, barHeight);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 14px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(timeText, barLeft + timeWidth / 2, y + barHeight / 2);
+
+  // --- Player 1 section ---
+  const p1Left = barLeft + timeWidth;
+  ctx.fillStyle = '#1a3a5c';
+  ctx.fillRect(p1Left, y, playerSectionWidth, barHeight);
+
+  // Ball image (small) for P1
+  const imgSize = 20;
+  const p1BallName = state.playerBalls?.[0] || 'Trionda';
+  const p1Img = getBallImage(p1BallName);
+  if (p1Img.complete) {
+    ctx.drawImage(p1Img, p1Left + 8, y + (barHeight - imgSize) / 2, imgSize, imgSize);
+  }
+
+  // Player 1 abbreviation
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(abbr0, p1Left + playerSectionWidth - 10, y + barHeight / 2);
+
+  // --- Score center (wider, clear) ---
+  const scoreLeft = p1Left + playerSectionWidth;
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(scoreLeft, y, scoreWidth, barHeight);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 22px monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`${state.scores[0]}`, scoreLeft + scoreWidth / 4, y + barHeight / 2);
+  ctx.fillStyle = '#888888';
+  ctx.font = 'bold 16px monospace';
+  ctx.fillText('-', scoreLeft + scoreWidth / 2, y + barHeight / 2);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText(`${state.scores[1]}`, scoreLeft + (scoreWidth * 3) / 4, y + barHeight / 2);
+
+  // --- Player 2 section ---
+  const p2Left = scoreLeft + scoreWidth;
+  ctx.fillStyle = '#5c1a1a';
+  ctx.fillRect(p2Left, y, playerSectionWidth, barHeight);
+
+  // Player 2 abbreviation
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 16px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(abbr1, p2Left + 10, y + barHeight / 2);
+
+  // Ball image (small) for P2
+  const p2BallName = state.playerBalls?.[1] || 'Trionda';
+  const p2Img = getBallImage(p2BallName);
+  if (p2Img.complete) {
+    ctx.drawImage(p2Img, p2Left + playerSectionWidth - imgSize - 8, y + (barHeight - imgSize) / 2, imgSize, imgSize);
+  }
+
+  // --- Subtle border ---
+  ctx.strokeStyle = '#444444';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(barLeft, y, barWidth, barHeight);
+
+  // --- Match phase indicator (below scoreboard if special) ---
+  if (state.matchPhase === 'sudden_death') {
+    ctx.fillStyle = '#ff4444';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('SUDDEN DEATH', centerX, y + barHeight + 4);
+  } else if (state.matchPhase === 'countdown') {
+    ctx.fillStyle = '#ffcc00';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    ctx.fillText('GET READY', centerX, y + barHeight + 4);
+  }
 }
 
 /**
@@ -155,9 +296,16 @@ function formatPhase(phase: string): string {
 }
 
 const POWER_UP_COLORS: Record<PowerUpType, string> = {
-  accelerate: '#00ff88',
   freeze: '#00ccff',
   darken: '#9933ff',
+  widen_gap: '#00ff88',
+  block_gap: '#ff6600',
+  reverse_queue: '#ff00ff',
+  reverse_score: '#ff3333',
+  steal_power: '#ffcc00',
+  move_gap: '#66ffcc',
+  spin_gap: '#ff9900',
+  magnet: '#cc00cc',
 };
 
 function drawQueues(
@@ -168,19 +316,70 @@ function drawQueues(
   canvasHeight: number,
   padding: number
 ): void {
-  const dotRadius = 10;
-  const dotSpacing = 28;
+  const dotRadius = 14;
+  const dotSpacing = 36;
   const bottomY = canvasHeight - padding - dotRadius;
+
+  const name0 = state.playerNames?.[0] || 'P1';
+  const name1 = state.playerNames?.[1] || 'P2';
 
   // Player 1 queue (left side)
   const p1StartX = padding + dotRadius;
-  drawPlayerQueue(ctx, state.queues[0].slots, p1StartX, bottomY, dotRadius, dotSpacing, 'P1');
+  drawPlayerQueue(ctx, state.queues[0].slots, p1StartX, bottomY, dotRadius, dotSpacing, name0, myPlayerIndex === 0);
 
   // Player 2 queue (right side)
   const p2Slots = state.queues[1].slots;
   const p2TotalWidth = p2Slots.length * dotSpacing;
   const p2StartX = canvasWidth - padding - p2TotalWidth + dotRadius;
-  drawPlayerQueue(ctx, p2Slots, p2StartX, bottomY, dotRadius, dotSpacing, 'P2');
+  drawPlayerQueue(ctx, p2Slots, p2StartX, bottomY, dotRadius, dotSpacing, name1, myPlayerIndex === 1);
+}
+
+const POWER_UP_ICONS: Record<PowerUpType, string> = {
+  freeze: '❄',
+  darken: '●',
+  widen_gap: '↔',
+  block_gap: '🚫',
+  reverse_queue: '🔄',
+  reverse_score: '👑',
+  steal_power: '🫳',
+  move_gap: '🎯',
+  spin_gap: '🌀',
+  magnet: '🧲',
+};
+
+// --- Power-up image loading ---
+const POWER_IMAGE_FILES: Record<PowerUpType, string> = {
+  freeze: 'freeze.png',
+  darken: 'darken.png',
+  widen_gap: 'widen_gap.png',
+  block_gap: 'block_gap.png',
+  reverse_queue: 'reverse_queue.png',
+  reverse_score: 'reverse_score.png',
+  steal_power: 'steal_power.png',
+  move_gap: 'move_gap.png',
+  spin_gap: 'spin_gap.png',
+  magnet: 'magnet.png',
+};
+
+const powerImages: Map<PowerUpType, HTMLImageElement> = new Map();
+for (const [type, file] of Object.entries(POWER_IMAGE_FILES)) {
+  const img = new Image();
+  img.src = `./assets/powers/${file}`;
+  powerImages.set(type as PowerUpType, img);
+}
+
+/** Draw a power-up image at the given position and size. Falls back to emoji if not loaded. */
+function drawPowerIcon(ctx: CanvasRenderingContext2D, type: PowerUpType, x: number, y: number, size: number): void {
+  const img = powerImages.get(type);
+  if (img && img.complete && img.naturalWidth > 0) {
+    ctx.drawImage(img, x - size / 2, y - size / 2, size, size);
+  } else {
+    // Fallback to emoji
+    ctx.font = `${size}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(POWER_UP_ICONS[type], x, y);
+  }
 }
 
 function drawPlayerQueue(
@@ -190,7 +389,8 @@ function drawPlayerQueue(
   y: number,
   radius: number,
   spacing: number,
-  label: string
+  label: string,
+  showKeys?: boolean
 ): void {
   // Draw label
   ctx.font = '12px sans-serif';
@@ -199,20 +399,36 @@ function drawPlayerQueue(
   ctx.fillStyle = '#aaaaaa';
   ctx.fillText(label, startX - radius, y - radius - 4);
 
+  const keys = ['A', 'S', 'D'];
+
   for (let i = 0; i < slots.length; i++) {
     const x = startX + i * spacing;
     const slot = slots[i];
 
-    ctx.beginPath();
-    ctx.arc(x, y, radius, 0, Math.PI * 2);
-
     if (slot !== null) {
-      ctx.fillStyle = POWER_UP_COLORS[slot];
-      ctx.fill();
+      // Draw emoji icon in queue slot
+      ctx.font = `${radius * 1.6}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(POWER_UP_ICONS[slot], x, y);
     } else {
+      // Empty slot: draw a dashed circle outline
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, Math.PI * 2);
       ctx.strokeStyle = '#555555';
       ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
       ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Show key binding below the slot (only for local player's queue)
+    if (showKeys && keys[i]) {
+      ctx.fillStyle = '#888888';
+      ctx.font = '10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(keys[i], x, y + radius + 3);
     }
   }
 }
@@ -230,10 +446,30 @@ export function drawArena(ctx: CanvasRenderingContext2D, gap: GapState): void {
   const gapStart = gap.angle - gap.size / 2;
   const gapEnd = gap.angle + gap.size / 2;
 
+  // --- Background image filling the arena circle ---
+  if (fieldBackground.complete && fieldBackground.naturalWidth > 0) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(0, 0, ARENA_RADIUS, 0, Math.PI * 2);
+    ctx.clip();
+
+    // Draw background image centered and covering the arena
+    const size = ARENA_RADIUS * 2;
+    ctx.drawImage(fieldBackground, -ARENA_RADIUS, -ARENA_RADIUS, size, size);
+
+    ctx.restore();
+  } else {
+    // Fallback: green circle
+    ctx.beginPath();
+    ctx.arc(0, 0, ARENA_RADIUS, 0, Math.PI * 2);
+    ctx.fillStyle = '#2d8a4e';
+    ctx.fill();
+  }
+
+  // --- Arena boundary with gap ---
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 3;
 
-  // Draw the arena boundary as two arcs with the gap as a break
   ctx.beginPath();
   ctx.arc(0, 0, ARENA_RADIUS, gapEnd, gapStart + Math.PI * 2);
   ctx.stroke();
@@ -246,32 +482,70 @@ export function drawArena(ctx: CanvasRenderingContext2D, gap: GapState): void {
 export function drawBalls(
   ctx: CanvasRenderingContext2D,
   balls: [BallState, BallState],
-  myPlayerIndex: number
+  myPlayerIndex: number,
+  playerNames?: [string, string],
+  playerBalls?: [string, string]
 ): void {
   for (let i = 0; i < balls.length; i++) {
     const ball = balls[i];
+    const ballTypeName = playerBalls?.[i] || 'Trionda';
+    const img = getBallImage(ballTypeName);
 
-    // Ball fill
+    ctx.save();
+    ctx.translate(ball.position.x, ball.position.y);
+
+    if (ballImageLoaded) {
+      // Rotate the image based on accumulated ball rotation
+      ctx.rotate(ballRotations[i]);
+
+      // Clip to circle so image appears as a round ball
+      ctx.beginPath();
+      ctx.arc(0, 0, ball.radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      // Draw the ball image, scaled to fit the ball radius
+      const size = ball.radius * 2;
+      ctx.drawImage(img, -ball.radius, -ball.radius, size, size);
+    } else {
+      // Fallback: colored circle if image hasn't loaded
+      ctx.beginPath();
+      ctx.arc(0, 0, ball.radius, 0, Math.PI * 2);
+      ctx.fillStyle = PLAYER_COLORS[i];
+      ctx.fill();
+    }
+
+    ctx.restore();
+
+    // Player-colored ring around the ball for differentiation
     ctx.beginPath();
-    ctx.arc(ball.position.x, ball.position.y, ball.radius, 0, Math.PI * 2);
-    ctx.fillStyle = PLAYER_COLORS[i];
-    ctx.fill();
+    ctx.arc(ball.position.x, ball.position.y, ball.radius + 2, 0, Math.PI * 2);
+    ctx.strokeStyle = PLAYER_COLORS[i];
+    ctx.lineWidth = 3;
+    ctx.stroke();
 
     // Frozen overlay (ice effect)
     if (ball.frozen) {
       ctx.beginPath();
-      ctx.arc(ball.position.x, ball.position.y, ball.radius + 3, 0, Math.PI * 2);
+      ctx.arc(ball.position.x, ball.position.y, ball.radius + 5, 0, Math.PI * 2);
       ctx.strokeStyle = '#88ddff';
       ctx.lineWidth = 2;
       ctx.setLineDash([4, 3]);
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Ice color overlay
       ctx.beginPath();
       ctx.arc(ball.position.x, ball.position.y, ball.radius, 0, Math.PI * 2);
       ctx.fillStyle = 'rgba(136, 221, 255, 0.3)';
       ctx.fill();
+    }
+
+    // Draw player name above the ball
+    if (playerNames) {
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(playerNames[i], ball.position.x, ball.position.y - ball.radius - 8);
     }
   }
 }
@@ -281,28 +555,14 @@ export function drawBalls(
  * Requirement 10.3.
  */
 export function drawPowerUps(ctx: CanvasRenderingContext2D, powerUps: PowerUpSpawn[]): void {
-  const puRadius = 10;
-
   for (const pu of powerUps) {
     if (!pu.active) continue;
 
-    ctx.beginPath();
-    ctx.arc(pu.position.x, pu.position.y, puRadius, 0, Math.PI * 2);
-    ctx.fillStyle = POWER_UP_COLORS[pu.type];
-    ctx.fill();
-
-    // Type indicator border
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Type-specific icon
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 10px sans-serif';
+    // Draw emoji icon on the board (large and clear)
+    ctx.font = '32px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const icon = pu.type === 'accelerate' ? '⚡' : pu.type === 'freeze' ? '❄' : '●';
-    ctx.fillText(icon, pu.position.x, pu.position.y);
+    ctx.fillText(POWER_UP_ICONS[pu.type], pu.position.x, pu.position.y);
   }
 }
 

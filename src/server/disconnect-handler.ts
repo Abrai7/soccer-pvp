@@ -24,7 +24,7 @@ export interface DisconnectState {
  */
 export class DisconnectHandler {
   private disconnectStates: Map<string, DisconnectState> = new Map();
-  private static readonly RECONNECT_TIMEOUT_MS = 30_000;
+  private static readonly RECONNECT_TIMEOUT_MS = 15_000;
 
   private matchEndCallback: ((roomId: string, event: MatchEndEvent) => void) | null = null;
 
@@ -91,10 +91,8 @@ export class DisconnectHandler {
     // Remove disconnect state
     this.disconnectStates.delete(roomId);
 
-    // Resume the game loop from exact state (engine state was preserved)
-    if (room.gameLoop && room.engine) {
-      room.gameLoop.start(room.engine, () => {});
-    }
+    // Don't restart game loop here — the rejoin handler in index.ts will restart it
+    // with the proper broadcast callback
   }
 
   /**

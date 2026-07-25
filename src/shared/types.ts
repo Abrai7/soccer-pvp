@@ -24,7 +24,7 @@ export interface GapState {
 }
 
 /** Available power-up types */
-export type PowerUpType = 'accelerate' | 'freeze' | 'darken';
+export type PowerUpType = 'freeze' | 'darken' | 'widen_gap' | 'block_gap' | 'reverse_queue' | 'reverse_score' | 'steal_power' | 'move_gap' | 'spin_gap' | 'magnet';
 
 /** A power-up spawn on the field */
 export interface PowerUpSpawn {
@@ -62,6 +62,8 @@ export interface GameState {
   matchPhase: MatchPhase;
   timeRemaining: number; // seconds
   winner: string | null;
+  playerNames: [string, string]; // usernames for each player
+  playerBalls: [string, string]; // ball type names for each player
 }
 
 /** Info about a connected player */

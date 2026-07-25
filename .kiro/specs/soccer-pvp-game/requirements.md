@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Soccer PvP is a browser-based real-time multiplayer game where two players each own a soccer ball bouncing inside a circular arena. Physics governs ball movement (gravity, friction, random impulses) while players interact solely by activating collected power-ups via a single button. A rotating gap in the arena wall serves as the goal — when a ball exits through it, that ball's owner scores. Matches last 90 seconds with sudden death on ties. The system uses an authoritative server model with Node.js, Socket.io for real-time communication, and HTML5 Canvas for rendering.
+Soccer PvP is a browser-based real-time multiplayer game where two players each own a soccer ball bouncing inside a circular arena. Physics governs ball movement (gravity, friction, random impulses) while players interact by clicking to parry (timing-based boost on wall/ball collisions) and using keyboard keys (A/S/D) to activate collected power-ups from specific queue slots. A rotating gap in the arena wall serves as the goal — when a ball fully exits through it, that ball's owner scores. Matches last 90 seconds with sudden death on ties. The system uses an authoritative server model with Node.js, Socket.io for real-time communication, and HTML5 Canvas for rendering.
 
 ## Glossary
 
@@ -76,7 +76,7 @@ Soccer PvP is a browser-based real-time multiplayer game where two players each 
 1. WHILE the match phase is playing, THE Power_Up system SHALL spawn a new power-up at the configured interval (default 10 seconds)
 2. WHILE the match phase is sudden_death, THE Power_Up system SHALL spawn a new power-up at the accelerated interval (default 5 seconds)
 3. WHEN spawning a power-up, THE Power_Up system SHALL place it at a random position within 70% of the arena radius from the arena center
-4. WHEN spawning a power-up, THE Power_Up system SHALL select the type from accelerate, freeze, or darken with uniform probability (1/3 each)
+4. WHEN spawning a power-up, THE Power_Up system SHALL select the type from freeze, darken, widen_gap, or block_gap with uniform probability (1/4 each)
 5. WHEN a ball's distance to a power-up center is less than or equal to the collection radius (ball radius plus 10 pixels), THE Power_Up system SHALL collect that power-up for the ball's owner
 6. WHEN a power-up is collected, THE Power_Up system SHALL mark it as inactive on the field so that no other ball can collect it
 7. WHEN a power-up is collected, THE Power_Up system SHALL add it to the collecting player's Power_Queue
@@ -91,24 +91,25 @@ Soccer PvP is a browser-based real-time multiplayer game where two players each 
 1. THE Power_Queue SHALL maintain exactly the configured maximum number of slots (default 3), with unused slots set to null and occupied slots ordered from oldest (index 0) to newest (highest index)
 2. WHEN a power-up is collected and the queue has an empty slot, THE Power_Queue SHALL place the power-up in the lowest-index null slot
 3. WHEN a power-up is collected and the queue is full (all slots non-null), THE Power_Queue SHALL discard the power-up at index 0, shift remaining power-ups toward index 0, and place the new power-up in the last slot
-4. WHEN a player activates a power-up, THE Power_Queue SHALL remove the power-up at the lowest non-null index, shift remaining power-ups toward index 0, and set vacated trailing slots to null
-5. IF a player attempts to activate a power-up and all queue slots are null, THEN THE Server SHALL reject the activation, return an empty_queue error, and not modify game state
+4. WHEN a player activates a power-up at a specific slot index (0, 1, or 2), THE Power_Queue SHALL remove the power-up at that slot, shift remaining power-ups toward index 0, and set vacated trailing slots to null
+5. IF a player attempts to activate a power-up at a slot that is null or out of range, THEN THE Server SHALL reject the activation, return an empty_queue error, and not modify game state
 6. WHEN a goal is scored, THE Power_Queue SHALL retain all currently queued power-ups for both players without modification; all queue operations (collection, activation) SHALL be frozen during goal scoring and no queue modifications SHALL be allowed
 
 ### Requirement 6: Power-Up Activation and Effects
 
-**User Story:** As a player, I want to activate collected power-ups to gain temporary advantages or disrupt my opponent, so that I can influence match outcomes.
+**User Story:** As a player, I want to activate collected power-ups using keyboard keys (A/S/D) to choose which slot to use, gaining temporary advantages or disrupting my opponent.
 
 #### Acceptance Criteria
 
-1. WHEN a player activates an accelerate power-up, THE Game_Engine SHALL multiply that player's ball velocity by the configured accelerate multiplier (default 2.0) and mark the ball as accelerated
+1. WHEN a player presses A, S, or D, THE Client SHALL emit an activate_power event with the corresponding slot index (0, 1, or 2) to activate a specific power-up from their queue
 2. WHEN a player activates a freeze power-up, THE Game_Engine SHALL freeze the opponent's ball, preventing all physics-driven movement including gravity, friction, and impulses
 3. WHEN a player activates a darken power-up, THE Server SHALL broadcast an active effect that causes the opponent's client to hide the arena, balls, and power-ups from view while keeping the HUD visible
-4. WHEN a power-up effect's remaining time reaches zero for a freeze effect, THE Game_Engine SHALL unfreeze the affected ball so that physics-driven movement resumes from its current velocity
-5. WHEN a power-up effect's remaining time reaches zero for an accelerate effect, THE Game_Engine SHALL remove the accelerated flag from the ball without modifying its current velocity
-6. WHEN a power-up effect's remaining time reaches zero for a darken effect, THE Server SHALL remove the active effect so that the opponent's client restores full arena visibility
+4. WHEN a player activates a widen_gap power-up, THE Game_Engine SHALL double the gap size for the effect duration, making it easier to score
+5. WHEN a player activates a block_gap power-up, THE Game_Engine SHALL set the gap size to zero for the effect duration, preventing any goals from being scored
+6. WHEN a power-up effect's remaining time reaches zero, THE Game_Engine SHALL reverse the effect (unfreeze ball, restore gap size, remove darken)
 7. THE Game_Engine SHALL enforce a power-up effect duration of the configured length (default 3 seconds) with a tolerance of plus or minus one tick (default 1/60 second)
 8. IF a player activates a power-up of the same type as an already active effect on the same target, THEN THE Game_Engine SHALL reset that effect's remaining time to the full configured duration rather than stacking a second instance
+9. WHEN a player activates a specific slot that is empty (null), THE Server SHALL reject the activation without modifying game state
 
 ### Requirement 7: Match Flow and Timer
 
@@ -148,7 +149,7 @@ Soccer PvP is a browser-based real-time multiplayer game where two players each 
 2. WHEN a player requests to join a room, THE Room_Manager SHALL verify the room exists and has fewer than two players before admitting the player
 3. IF a player attempts to join a non-existent room, THEN THE Room_Manager SHALL return a room_not_found error
 4. IF a player attempts to join a full room, THEN THE Room_Manager SHALL return a room_full error
-5. WHEN a player disconnects during an active match, THE Server SHALL pause physics simulation, the match timer, and power-up spawning, and start a 30-second reconnection timer
+5. WHEN a player disconnects during an active match, THE Server SHALL pause physics simulation, the match timer, and power-up spawning, and start a 15-second reconnection timer
 6. IF the disconnected player reconnects within the timeout, THEN THE Server SHALL resume physics simulation, the match timer, and power-up spawning from the exact state at the moment of disconnection
 7. IF the reconnection timeout expires, THEN THE Server SHALL always declare the remaining connected player as winner and end the match regardless of current scores
 8. IF a player who is already in a room requests to create or join another room, THEN THE Room_Manager SHALL return an already_in_room error without modifying any room state

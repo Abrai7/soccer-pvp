@@ -10,6 +10,7 @@ import {
   renderDarkenOverlay,
   acceptState,
   markRendered,
+  updateBallRotations,
 } from './renderer.js';
 
 // --- State ---
@@ -20,27 +21,92 @@ let myPlayerId: string = '';
 let currentRoomId: string = '';
 let socket: Socket;
 
+// --- Event text (shown between queues) ---
+let eventText: string = '';
+let eventTextTimer: number = 0;
+const EVENT_TEXT_DURATION = 3000; // ms
+
+function setEventText(text: string): void {
+  eventText = text;
+  eventTextTimer = Date.now() + EVENT_TEXT_DURATION;
+}
+
+function getEventText(): string {
+  if (Date.now() > eventTextTimer) return '';
+  return eventText;
+}
+
+// Power type display names
+const POWER_DISPLAY_NAMES: Record<string, string> = {
+  freeze: '❄ Freeze',
+  darken: '● Hide',
+  widen_gap: '↔ Stretch',
+  block_gap: '🚫 Block',
+  reverse_queue: '🔄 Reverse Queue',
+  reverse_score: '👑 Reverse Score',
+  steal_power: '🫳 Steal Power',
+  move_gap: '🎯 Move Gap',
+  spin_gap: '🌀 Spin Gap',
+  magnet: '🧲 Magnet',
+};
+
 // --- DOM Elements ---
 const canvas = document.getElementById('game') as HTMLCanvasElement;
 const ctx = canvas.getContext('2d')!;
 const lobbyEl = document.getElementById('lobby') as HTMLDivElement;
+const usernameInput = document.getElementById('username-input') as HTMLInputElement;
 const roomInput = document.getElementById('room-input') as HTMLInputElement;
 const createBtn = document.getElementById('create-btn') as HTMLButtonElement;
 const joinBtn = document.getElementById('join-btn') as HTMLButtonElement;
-const powerBtn = document.getElementById('power-btn') as HTMLButtonElement;
-const controlsEl = document.getElementById('controls') as HTMLDivElement;
 const statusEl = document.getElementById('status') as HTMLParagraphElement;
+const ballRail = document.getElementById('ball-rail') as HTMLDivElement;
+
+// --- Ball Selection ---
+let selectedBall = 'Trionda';
+
+ballRail.addEventListener('click', (e: MouseEvent) => {
+  const target = (e.target as HTMLElement).closest('.ball-option') as HTMLElement | null;
+  if (!target) return;
+  const ballName = target.dataset.ball;
+  if (!ballName) return;
+
+  selectedBall = ballName;
+  ballRail.querySelectorAll('.ball-option').forEach(el => el.classList.remove('selected'));
+  target.classList.add('selected');
+});
+
+// --- Tutorial Navigation ---
+const tutorialBtn = document.getElementById('tutorial-btn') as HTMLButtonElement;
+const tutorialSection = document.getElementById('tutorial-section') as HTMLDivElement;
+const backFromTutorial = document.getElementById('back-from-tutorial') as HTMLButtonElement;
+const tutorialTabs = tutorialSection.querySelectorAll('.tutorial-tabs button');
+const tutorialGameplay = document.getElementById('tutorial-gameplay') as HTMLDivElement;
+const tutorialPowers = document.getElementById('tutorial-powers') as HTMLDivElement;
+
+tutorialBtn.addEventListener('click', () => {
+  lobbyEl.style.display = 'none';
+  tutorialSection.classList.add('visible');
+});
+
+backFromTutorial.addEventListener('click', () => {
+  tutorialSection.classList.remove('visible');
+  lobbyEl.style.display = 'flex';
+});
+
+tutorialTabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    tutorialTabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const tabName = (tab as HTMLElement).dataset.tab;
+    tutorialGameplay.style.display = tabName === 'gameplay' ? 'block' : 'none';
+    tutorialPowers.style.display = tabName === 'powers' ? 'block' : 'none';
+  });
+});
 
 // --- Power Activation Helper ---
-function emitActivatePower(): void {
-  if (myPlayerIndex < 0) return; // Not in a game yet
-  socket.emit('activate_power');
-
-  // Visual feedback: brief highlight on power button
-  powerBtn.classList.add('power-activated');
-  setTimeout(() => {
-    powerBtn.classList.remove('power-activated');
-  }, 150);
+function emitActivateSlot(slotIndex: number): void {
+  if (myPlayerIndex < 0) return;
+  socket.emit('activate_power', { slotIndex });
 }
 
 // --- Socket.io Connection ---
@@ -49,13 +115,27 @@ function connect(): void {
 
   socket.on('connect', () => {
     myPlayerId = socket.id ?? '';
-    // Remove reconnecting status if it was set from a previous disconnect
-    if (statusEl.classList.contains('reconnecting')) {
+    // If we were in a game and reconnected, attempt to rejoin
+    if (statusEl.classList.contains('reconnecting') && currentRoomId) {
       statusEl.classList.remove('reconnecting');
-      statusEl.textContent = 'Reconnected!';
+      statusEl.textContent = 'Reconnecting to match...';
+      socket.emit('rejoin_room', { roomId: currentRoomId });
     } else {
       statusEl.textContent = 'Connected. Create or join a room.';
     }
+  });
+
+  // Rejoin success — resume the game with current state
+  socket.on('rejoined', (data: { playerIndex: number; roomId: string; state: GameState }) => {
+    myPlayerIndex = data.playerIndex;
+    currentRoomId = data.roomId;
+    currentState = data.state;
+    currentFrameId = 1; // Reset frame tracking for fresh render
+    statusEl.textContent = 'Reconnected! Match resumed.';
+    // Ensure lobby and tutorial are hidden and canvas is visible
+    lobbyEl.style.display = 'none';
+    tutorialSection.classList.remove('visible');
+    canvas.style.display = 'block';
   });
 
   // Room created event
@@ -94,18 +174,29 @@ function connect(): void {
   // Goal scored event
   socket.on('goal_scored', (event: { scoringPlayerIndex: number; scoringPlayerId: string }) => {
     const isMyGoal = event.scoringPlayerId === myPlayerId;
-    statusEl.textContent = isMyGoal ? 'You scored!' : 'Opponent scored!';
+    const msg = isMyGoal ? '⚽ You scored!' : '⚽ Opponent scored!';
+    statusEl.textContent = msg;
+    setEventText(msg);
+  });
+
+  // Power activated event
+  socket.on('power_activated', (event: { playerName: string; playerIndex: number; powerType: string }) => {
+    const powerName = POWER_DISPLAY_NAMES[event.powerType] || event.powerType;
+    setEventText(`${event.playerName} used ${powerName}`);
   });
 
   // Match ended event
-  socket.on('match_ended', (event: { winnerId: string | null; finalScores: [number, number] }) => {
+  socket.on('match_ended', (event: { winnerId: string | null; finalScores: [number, number]; finalState?: GameState }) => {
+    const names = event.finalState?.playerNames || currentState?.playerNames || ['Player 1', 'Player 2'];
+    let winnerText: string;
     if (event.winnerId === null) {
-      statusEl.textContent = 'Match ended in a draw!';
+      winnerText = "It's a draw!";
     } else if (event.winnerId === myPlayerId) {
-      statusEl.textContent = `You win! Final: ${event.finalScores[0]} - ${event.finalScores[1]}`;
+      winnerText = '🏆 You win!';
     } else {
-      statusEl.textContent = `You lose! Final: ${event.finalScores[0]} - ${event.finalScores[1]}`;
+      winnerText = 'You lose!';
     }
+    showMatchEndModal(winnerText, `${names[0]}: ${event.finalScores[0]}  -  ${names[1]}: ${event.finalScores[1]}`);
   });
 
   // Error event
@@ -118,17 +209,45 @@ function connect(): void {
     statusEl.textContent = `Disconnected (${reason}). Attempting to reconnect...`;
     statusEl.classList.add('reconnecting');
   });
+
+  // Opponent disconnect/reconnect notifications
+  const opponentDisconnectModal = document.getElementById('opponent-disconnect-modal') as HTMLDivElement;
+
+  socket.on('opponent_disconnected', () => {
+    opponentDisconnectModal.classList.add('visible');
+  });
+
+  socket.on('opponent_reconnected', () => {
+    opponentDisconnectModal.classList.remove('visible');
+  });
 }
 
 // --- Lobby UI ---
 function showGame(): void {
   lobbyEl.style.display = 'none';
   canvas.style.display = 'block';
-  controlsEl.style.display = 'flex';
 }
 
+// --- Match End Modal ---
+const matchEndModal = document.getElementById('match-end-modal') as HTMLDivElement;
+const modalWinner = document.getElementById('modal-winner') as HTMLParagraphElement;
+const modalScore = document.getElementById('modal-score') as HTMLParagraphElement;
+const backToLobbyBtn = document.getElementById('back-to-lobby-btn') as HTMLButtonElement;
+
+function showMatchEndModal(winnerText: string, scoreText: string): void {
+  modalWinner.textContent = winnerText;
+  modalScore.textContent = scoreText;
+  matchEndModal.classList.add('visible');
+}
+
+backToLobbyBtn.addEventListener('click', () => {
+  // Full page reload to cleanly reset all state and return to lobby
+  window.location.reload();
+});
+
 createBtn.addEventListener('click', () => {
-  socket.emit('create_room');
+  const username = usernameInput.value.trim() || 'Player 1';
+  socket.emit('create_room', { username, ball: selectedBall });
 });
 
 joinBtn.addEventListener('click', () => {
@@ -137,23 +256,37 @@ joinBtn.addEventListener('click', () => {
     statusEl.textContent = 'Please enter a room code.';
     return;
   }
-  socket.emit('join_room', { roomId });
-});
-
-// --- Power Activation ---
-powerBtn.addEventListener('click', () => {
-  emitActivatePower();
+  const username = usernameInput.value.trim() || 'Player 2';
+  socket.emit('join_room', { roomId, username, ball: selectedBall });
 });
 
 // --- Keyboard Input ---
 document.addEventListener('keydown', (e: KeyboardEvent) => {
-  // Activate power on spacebar or 'P' key
-  if (e.code === 'Space' || e.code === 'KeyP') {
-    // Prevent default to avoid scrolling on spacebar
+  // Don't intercept keys when typing in an input field
+  if (document.activeElement instanceof HTMLInputElement) return;
+
+  // A/S/D keys to activate power-ups in slots 0/1/2
+  if (e.code === 'KeyA') {
     e.preventDefault();
-    emitActivatePower();
+    emitActivateSlot(0);
+  }
+  if (e.code === 'KeyS') {
+    e.preventDefault();
+    emitActivateSlot(1);
+  }
+  if (e.code === 'KeyD') {
+    e.preventDefault();
+    emitActivateSlot(2);
   }
 });
+
+// --- Parry (click to parry) ---
+canvas.addEventListener('click', () => {
+  if (myPlayerIndex < 0) return;
+  socket.emit('parry');
+});
+
+canvas.style.cursor = 'pointer';
 
 // --- Canvas Rendering ---
 
@@ -197,8 +330,11 @@ function render(): void {
       // Draw power-up spawns
       drawPowerUps(ctx, currentState.powerUps);
 
+      // Update ball rotation angles based on velocity (for rolling effect)
+      updateBallRotations(currentState.balls, 1 / 60);
+
       // Draw both balls (with frozen overlay if applicable)
-      drawBalls(ctx, currentState.balls, myPlayerIndex);
+      drawBalls(ctx, currentState.balls, myPlayerIndex, currentState.playerNames, currentState.playerBalls);
 
       // Draw countdown number during countdown phase
       if (currentState.matchPhase === 'countdown') {
@@ -207,7 +343,7 @@ function render(): void {
     }
 
     // HUD is always rendered (regardless of darken state) - Req 10.4
-    drawHUD(ctx, currentState, myPlayerIndex, canvas.width, canvas.height);
+    drawHUD(ctx, currentState, myPlayerIndex, canvas.width, canvas.height, getEventText());
 
     // Mark this frame as rendered for out-of-order detection
     markRendered(currentFrameId);

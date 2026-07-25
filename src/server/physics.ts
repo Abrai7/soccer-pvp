@@ -12,6 +12,7 @@ export class PhysicsSimulation {
   private balls: [BallState, BallState];
   private config: GameConfig;
   public impulseTimer: { elapsed: number };
+  public onBounce: ((ballIndex: number) => void) | null = null;
 
   constructor(balls: [BallState, BallState], config: GameConfig) {
     this.balls = balls;
@@ -37,7 +38,7 @@ export class PhysicsSimulation {
 
       // Enforce minimum speed — balls should always be moving
       const speed = magnitude(ball.velocity);
-      const minSpeed = 80; // px/s — minimum speed floor
+      const minSpeed = 65; // px/s — minimum speed floor
       if (speed > 0 && speed < minSpeed) {
         const boost = minSpeed / speed;
         ball.velocity.x *= boost;
@@ -182,6 +183,12 @@ export class PhysicsSimulation {
       b.velocity.y += impulse * ny;
     }
 
+    // Notify bounce for parry mechanic (both balls involved in collision)
+    if (this.onBounce) {
+      if (!a.frozen) this.onBounce(0);
+      if (!b.frozen) this.onBounce(1);
+    }
+
     // Separate overlapping balls
     const overlap = minDist - dist;
     if (!a.frozen && !b.frozen) {
@@ -223,6 +230,12 @@ export class PhysicsSimulation {
         const restitution = this.config.restitution;
         ball.velocity.x -= (1 + restitution) * dotProduct * normal.x;
         ball.velocity.y -= (1 + restitution) * dotProduct * normal.y;
+
+        // Notify bounce for parry mechanic
+        const ballIndex = this.balls.indexOf(ball);
+        if (ballIndex !== -1 && this.onBounce) {
+          this.onBounce(ballIndex);
+        }
       }
 
       // Push ball back inside

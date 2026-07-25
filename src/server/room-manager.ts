@@ -189,6 +189,23 @@ export class RoomManager {
     return this.rooms.size;
   }
 
+  /**
+   * Replaces an old player ID with a new one in a room (for reconnection).
+   * Updates both the room's player slot and the playerToRoom mapping.
+   */
+  replacePlayer(roomId: string, oldPlayerId: string, newPlayerId: string): boolean {
+    const room = this.rooms.get(roomId);
+    if (!room) return false;
+
+    const playerIndex = room.players.indexOf(oldPlayerId);
+    if (playerIndex === -1) return false;
+
+    room.players[playerIndex as 0 | 1] = newPlayerId;
+    this.playerToRoom.delete(oldPlayerId);
+    this.playerToRoom.set(newPlayerId, roomId);
+    return true;
+  }
+
   // ---------- Private methods ----------
 
   /**

@@ -3,20 +3,20 @@ import { GameConfig } from './types.js';
 /** Default game configuration values */
 export const DEFAULT_CONFIG: GameConfig = {
   // Arena
-  arenaRadius: 300,           // pixels (smaller for better visibility)
+  arenaRadius: 270,           // pixels (with gap from scoreboard)
 
   // Balls
   ballRadius: 50,             // pixels (smaller for visibility of exit)
   ballMass: 1.0,
 
   // Physics
-  gravity: 400,               // px/s²
-  friction: 0.998,            // multiplier per tick (very light drag)
-  restitution: 1.0,           // perfect elastic bounces off walls
+  gravity: 320,               // px/s² (midpoint: energetic but not frantic)
+  friction: 0.997,            // multiplier per tick
+  restitution: 0.97,          // near-elastic bounces
 
   // Random impulses
-  impulseInterval: 1.5,       // seconds (more frequent kicks)
-  impulseStrength: 350,       // px/s (stronger kicks to keep balls moving)
+  impulseInterval: 1.75,      // seconds
+  impulseStrength: 270,       // px/s
 
   // Gap
   gapSize: 0.4,              // radians (~34 degrees, sized for ball to fully exit)

@@ -116,22 +116,481 @@
       color: #aaa;
       margin-top: 8px;
     }
+
+    #match-end-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.75);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #match-end-modal.visible {
+      display: flex;
+    }
+
+    #opponent-disconnect-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 90;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #opponent-disconnect-modal.visible {
+      display: flex;
+    }
+
+    #opponent-disconnect-content {
+      background: #16213e;
+      border: 2px solid #444;
+      border-radius: 12px;
+      padding: 28px 40px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #opponent-disconnect-content h3 {
+      font-size: 20px;
+      color: #e67e22;
+    }
+
+    #opponent-disconnect-content p {
+      font-size: 14px;
+      color: #ccc;
+    }
+
+    .spinner {
+      width: 24px;
+      height: 24px;
+      border: 3px solid #444;
+      border-top-color: #e67e22;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    #match-end-content {
+      background: #16213e;
+      border: 2px solid #444;
+      border-radius: 12px;
+      padding: 32px 48px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    #match-end-content h2 {
+      font-size: 28px;
+      margin: 0;
+    }
+
+    #match-end-content .winner-text {
+      font-size: 20px;
+      color: #f1c40f;
+    }
+
+    #match-end-content .score-text {
+      font-size: 18px;
+      color: #ccc;
+    }
+
+    #back-to-lobby-btn {
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: bold;
+      background: #0f3460;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 8px;
+    }
+
+    #back-to-lobby-btn:hover {
+      background: #1a5276;
+    }
+
+    .ball-selector {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ball-selector label {
+      font-size: 13px;
+      color: #aaa;
+    }
+
+    .ball-rail {
+      display: flex;
+      gap: 12px;
+      padding: 8px 16px;
+      background: #0f0f23;
+      border-radius: 8px;
+      border: 1px solid #333;
+    }
+
+    .ball-option {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: border-color 0.2s, transform 0.2s;
+      padding: 4px;
+      background: #16213e;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ball-option img {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+    }
+
+    .ball-option:hover {
+      border-color: #555;
+      transform: scale(1.1);
+    }
+
+    .ball-option.selected {
+      border-color: #f1c40f;
+      transform: scale(1.15);
+    }
+
+    .ball-option .ball-name {
+      display: none;
+    }
+
+    .ball-option.selected .ball-name {
+      display: block;
+    }
+
+    #selected-ball-name {
+      font-size: 12px;
+      color: #f1c40f;
+      height: 16px;
+    }
+
+    /* Tutorial section */
+    #tutorial-section {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+      width: 90vw;
+      max-width: 900px;
+      min-height: 80vh;
+      padding: 32px 24px;
+    }
+
+    #tutorial-section.visible {
+      display: flex;
+    }
+
+    #tutorial-section h2 {
+      margin-bottom: 4px;
+      font-size: 24px;
+    }
+
+    .tutorial-tabs {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tutorial-tabs button {
+      padding: 10px 20px;
+      font-size: 14px;
+      background: #0f3460;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .tutorial-tabs button.active {
+      background: #1a5276;
+      border-color: #f1c40f;
+      color: #f1c40f;
+    }
+
+    .tutorial-content {
+      background: #0f0f23;
+      border: 1px solid #333;
+      border-radius: 8px;
+      padding: 24px;
+      width: 100%;
+      min-height: 500px;
+      overflow: visible;
+    }
+
+    .tutorial-content h3 {
+      margin-bottom: 12px;
+      color: #f1c40f;
+      font-size: 18px;
+    }
+
+    .tutorial-content p {
+      margin-bottom: 10px;
+      line-height: 1.6;
+      font-size: 15px;
+      color: #ccc;
+    }
+
+    .powers-grid {
+      display: flex;
+      gap: 16px;
+      overflow-x: auto;
+      padding: 12px 4px;
+      scroll-snap-type: x mandatory;
+      width: 100%;
+    }
+
+    .powers-grid::-webkit-scrollbar {
+      height: 6px;
+    }
+
+    .powers-grid::-webkit-scrollbar-track {
+      background: #0a0a1a;
+      border-radius: 3px;
+    }
+
+    .powers-grid::-webkit-scrollbar-thumb {
+      background: #444;
+      border-radius: 3px;
+    }
+
+    .power-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      background: #16213e;
+      border: 1px solid #333;
+      border-radius: 12px;
+      padding: 28px 24px;
+      min-width: 100%;
+      min-height: 520px;
+      text-align: center;
+      scroll-snap-align: start;
+      flex-shrink: 0;
+      justify-content: center;
+    }
+
+    .power-card .power-icon {
+      height: 300px;
+      min-height: 300px;
+      flex-shrink: 0;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .power-card .power-info {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .power-card .power-name {
+      font-size: 20px;
+      font-weight: bold;
+      color: #eee;
+    }
+
+    .power-card .power-desc {
+      font-size: 15px;
+      color: #aaa;
+      line-height: 1.5;
+    }
+
+    .power-card .power-emoji {
+      font-size: 28px;
+      text-align: center;
+    }
+
+    #back-from-tutorial {
+      padding: 10px 20px;
+      font-size: 14px;
+      background: #0f3460;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    #back-from-tutorial:hover {
+      background: #1a5276;
+    }
   </style>
 </head>
 <body>
   <div id="game-container">
     <div id="lobby">
       <h2>Soccer PvP</h2>
+      <input id="username-input" type="text" placeholder="Enter your username" />
+      <div class="ball-selector">
+        <label>Choose your ball:</label>
+        <div class="ball-rail" id="ball-rail">
+          <div class="ball-option selected" data-ball="Trionda">
+            <img src="./assets/balls/Trionda.png" alt="Trionda" />
+          </div>
+          <div class="ball-option" data-ball="Al_Rihla">
+            <img src="./assets/balls/Al_Rihla.png" alt="Al Rihla" />
+          </div>
+          <div class="ball-option" data-ball="Telstar">
+            <img src="./assets/balls/Telstar.png" alt="Telstar" />
+          </div>
+        </div>
+      </div>
       <input id="room-input" type="text" placeholder="Enter room code" />
       <div style="display: flex; gap: 8px;">
         <button id="create-btn">Create Room</button>
         <button id="join-btn">Join Room</button>
       </div>
+      <button id="tutorial-btn" style="margin-top: 8px;">How to Play</button>
       <p id="status">Enter a room code or create a new room</p>
     </div>
-    <canvas id="game" width="900" height="900" style="display: none;"></canvas>
-    <div id="controls" style="display: none;">
-      <button id="power-btn">Activate Power</button>
+    <canvas id="game" width="700" height="700" style="display: none;"></canvas>
+  </div>
+
+  <!-- Tutorial Section (outside game-container for full-width) -->
+  <div id="tutorial-section">
+      <h2>How to Play</h2>
+      <div class="tutorial-tabs">
+        <button class="active" data-tab="gameplay">Gameplay</button>
+        <button data-tab="powers">Powers</button>
+      </div>
+      <div class="tutorial-content" id="tutorial-gameplay">
+        <h3>Game Basics</h3>
+        <p>Each player owns a ball bouncing inside a circular arena. Physics (gravity, friction) controls ball movement — you don't directly steer it.</p>
+        <p><strong>Scoring:</strong> A rotating gap in the arena wall is the goal. When your ball fully exits through it, you score. Matches last 90 seconds with sudden death on ties.</p>
+        <p><strong>Parry (Click):</strong> Click anywhere on the arena right when your ball bounces off a wall or the opponent's ball. If timed correctly (within 200ms), your ball gets a 1.5x speed boost.</p>
+        <p><strong>Powers (A/S/D):</strong> Collect power-ups that appear on the field. Press A, S, or D to activate the power in slot 1, 2, or 3 respectively.</p>
+        <p><strong>Gap Reset:</strong> After each goal, the gap resets to the top of the arena.</p>
+      </div>
+      <div class="tutorial-content" id="tutorial-powers" style="display: none;">
+        <h3>Power-Ups</h3>
+        <div class="powers-grid">
+          <div class="power-card">
+            <img class="power-icon" src="./assets/powers/freeze.png" alt="Freeze" />
+            <div class="power-info">
+              <span class="power-name">Freeze</span>
+              <span class="power-desc">Freezes the opponent's ball for 3 seconds</span>
+            </div>
+            <span class="power-emoji">❄</span>
+          </div>
+          <div class="power-card">
+            <img class="power-icon" src="./assets/powers/darken.png" alt="Hide" />
+            <div class="power-info">
+              <span class="power-name">Hide</span>
+              <span class="power-desc">Opponent can't see the board for 3 seconds</span>
+            </div>
+            <span class="power-emoji">●</span>
+          </div>
+          <div class="power-card">
+            <img class="power-icon" src="./assets/powers/widen_gap.png" alt="Stretch" />
+            <div class="power-info">
+              <span class="power-name">Stretch</span>
+              <span class="power-desc">Doubles the gap size for 3 seconds</span>
+            </div>
+            <span class="power-emoji">↔</span>
+          </div>
+          <div class="power-card">
+            <img class="power-icon" src="./assets/powers/block_gap.png" alt="Block" />
+            <div class="power-info">
+              <span class="power-name">Block</span>
+              <span class="power-desc">Closes the gap — nobody can score for 3 seconds</span>
+            </div>
+            <span class="power-emoji">🚫</span>
+          </div>
+          <div class="power-card">
+            <img class="power-icon" src="./assets/powers/reverse_queue.png" alt="Reverse Queue" />
+            <div class="power-info">
+              <span class="power-name">Reverse Queue</span>
+              <span class="power-desc">Reverses the order of opponent's power queue</span>
+            </div>
+            <span class="power-emoji">🔄</span>
+          </div>
+          <div class="power-card">
+            <img class="power-icon" src="./assets/powers/reverse_score.png" alt="Reverse Score" />
+            <div class="power-info">
+              <span class="power-name">Reverse Score</span>
+              <span class="power-desc">For 10 seconds, goals count for the opponent instead</span>
+            </div>
+            <span class="power-emoji">👑</span>
+          </div>
+          <div class="power-card">
+            <img class="power-icon" src="./assets/powers/steal_power.png" alt="Steal Power" />
+            <div class="power-info">
+              <span class="power-name">Steal Power</span>
+              <span class="power-desc">Steals a random power from opponent's queue</span>
+            </div>
+            <span class="power-emoji">🫳</span>
+          </div>
+          <div class="power-card">
+            <img class="power-icon" src="./assets/powers/move_gap.png" alt="Move Gap" />
+            <div class="power-info">
+              <span class="power-name">Move Gap</span>
+              <span class="power-desc">Instantly teleports the gap to a random position</span>
+            </div>
+            <span class="power-emoji">🎯</span>
+          </div>
+          <div class="power-card">
+            <img class="power-icon" src="./assets/powers/spin_gap.png" alt="Spin Gap" />
+            <div class="power-info">
+              <span class="power-name">Spin Gap</span>
+              <span class="power-desc">Triples gap rotation speed for 3 seconds</span>
+            </div>
+            <span class="power-emoji">🌀</span>
+          </div>
+          <div class="power-card">
+            <img class="power-icon" src="./assets/powers/magnet.png" alt="Magnet" />
+            <div class="power-info">
+              <span class="power-name">Magnet</span>
+              <span class="power-desc">Pulls opponent's ball toward the center for 3 seconds</span>
+            </div>
+            <span class="power-emoji">🧲</span>
+          </div>
+        </div>
+      </div>
+      <button id="back-from-tutorial">Back to Lobby</button>
+    </div>
+  <div id="match-end-modal">
+    <div id="match-end-content">
+      <h2>Match Over</h2>
+      <p class="winner-text" id="modal-winner"></p>
+      <p class="score-text" id="modal-score"></p>
+      <button id="back-to-lobby-btn">Back to Lobby</button>
+    </div>
+  </div>
+  <div id="opponent-disconnect-modal">
+    <div id="opponent-disconnect-content">
+      <h3>Opponent Disconnected</h3>
+      <p>Waiting for them to reconnect...</p>
+      <div class="spinner"></div>
     </div>
   </div>
   <script type="module" src="./client.js"></script>

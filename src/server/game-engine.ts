@@ -49,6 +49,11 @@ export class GameEngine {
   private goalPauseTimer: number = 0;
   private isPausedForGoal: boolean = false;
 
+  // Parry mechanic: track when each ball last bounced (wall or ball-to-ball)
+  private lastBounceTime: [number, number] = [0, 0]; // timestamps in ms
+  private static readonly PARRY_WINDOW_MS = 200; // 200ms window to click for parry
+  private static readonly PARRY_BOOST = 1.35; // velocity multiplier on successful parry
+
   // Event callbacks
   private goalScoredCallback: ((event: GoalEvent) => void) | null = null;
   private matchEndCallback: ((event: MatchEndEvent) => void) | null = null;
@@ -91,6 +96,9 @@ export class GameEngine {
     ];
 
     this.physics = new PhysicsSimulation(this.balls, config);
+    this.physics.onBounce = (ballIndex: number) => {
+      this.recordBounce(ballIndex);
+    };
     this.scoring = new ScoringSystem();
     this.powerUpSystem = new PowerUpSystem();
     this.effectManager = new EffectManager(this.queueManager);
@@ -147,8 +155,63 @@ export class GameEngine {
       playerId,
       this.queues,
       this.physics,
-      this.config
+      this.config,
+      this.gap
     );
+  }
+
+  /**
+   * Activates a power-up at a specific slot index in the player's queue.
+   */
+  activatePowerAtSlot(playerIndex: number, playerId: string, slotIndex: number): PowerActivationResult {
+    if (this.matchPhase !== 'playing' && this.matchPhase !== 'sudden_death') {
+      return { success: false, reason: 'empty_queue' };
+    }
+
+    if (this.isPausedForGoal) {
+      return { success: false, reason: 'empty_queue' };
+    }
+
+    return this.effectManager.activatePowerAtSlot(
+      playerIndex,
+      playerId,
+      slotIndex,
+      this.queues,
+      this.physics,
+      this.config,
+      this.gap
+    );
+  }
+
+  /**
+   * Attempt a parry. If the player's ball has bounced (wall or ball-to-ball)
+   * within the last 200ms, apply a 2x velocity boost.
+   */
+  tryParry(playerIndex: number): boolean {
+    if (this.matchPhase !== 'playing' && this.matchPhase !== 'sudden_death') return false;
+    if (this.isPausedForGoal) return false;
+
+    const ball = this.balls[playerIndex];
+    if (ball.frozen) return false;
+
+    const now = Date.now();
+    const lastBounce = this.lastBounceTime[playerIndex];
+    if (now - lastBounce <= GameEngine.PARRY_WINDOW_MS) {
+      // Successful parry — boost velocity
+      ball.velocity.x *= GameEngine.PARRY_BOOST;
+      ball.velocity.y *= GameEngine.PARRY_BOOST;
+      // Reset bounce time so parry can't be double-triggered
+      this.lastBounceTime[playerIndex] = 0;
+      return true;
+    }
+    return false;
+  }
+
+  /**
+   * Record that a ball just bounced (called by physics during collision detection).
+   */
+  recordBounce(playerIndex: number): void {
+    this.lastBounceTime[playerIndex] = Date.now();
   }
 
   /**
@@ -165,6 +228,8 @@ export class GameEngine {
       matchPhase: this.matchPhase,
       timeRemaining: this.timeRemaining,
       winner: this.winner,
+      playerNames: ['Player 1', 'Player 2'], // overridden by server broadcast
+      playerBalls: ['Trionda', 'Trionda'], // overridden by server broadcast
     };
   }
 
@@ -227,6 +292,20 @@ export class GameEngine {
     // Run physics step (pass gap so wall collision knows where the opening is)
     this.physics.step(dt, this.gap);
 
+    // Apply magnet effect — pull targeted ball toward center
+    for (let i = 0; i < 2; i++) {
+      const ball = this.balls[i];
+      if (this.effectManager.isMagnetActive(ball.ownerId) && !ball.frozen) {
+        // Apply strong pull toward center (0,0)
+        const magnetStrength = 1500; // px/s² toward center (strong pull)
+        const dist = Math.sqrt(ball.position.x * ball.position.x + ball.position.y * ball.position.y);
+        if (dist > 0) {
+          ball.velocity.x -= (ball.position.x / dist) * magnetStrength * dt;
+          ball.velocity.y -= (ball.position.y / dist) * magnetStrength * dt;
+        }
+      }
+    }
+
     // Apply random impulses
     this.physics.applyRandomImpulses(dt);
 
@@ -244,7 +323,7 @@ export class GameEngine {
     }
 
     // Update effects
-    this.effectManager.updateEffects(dt, this.physics, this.queues);
+    this.effectManager.updateEffects(dt, this.physics, this.queues, this.gap);
 
     // Update match timer (only in playing phase)
     if (this.matchPhase === 'playing') {
@@ -270,8 +349,13 @@ export class GameEngine {
    * Requirements: 3.4-3.8, 7.6
    */
   private handleGoal(goalEvent: GoalEvent): void {
-    // Increment score
-    this.scores[goalEvent.scoringPlayerIndex]++;
+    // Check if reverse_score is active — if so, goal counts for the opponent
+    if (this.effectManager.isReverseScoreActive()) {
+      const opponentIndex = goalEvent.scoringPlayerIndex === 0 ? 1 : 0;
+      this.scores[opponentIndex]++;
+    } else {
+      this.scores[goalEvent.scoringPlayerIndex]++;
+    }
 
     // Emit goal scored event
     if (this.goalScoredCallback) {
@@ -294,8 +378,11 @@ export class GameEngine {
     }
 
     // Perform post-goal reset (balls, effects)
-    this.effectManager.clearAllEffects(this.physics, this.queues);
+    this.effectManager.clearAllEffects(this.physics, this.queues, this.gap);
     // Power-ups remain on the board after a goal
+
+    // Reset gap to top position (3π/2 = pointing up) to avoid positional advantage
+    this.gap.angle = 3 * Math.PI / 2;
 
     // Reset balls to random positions
     const resetContext: GoalResetContext = {

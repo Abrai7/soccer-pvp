@@ -163,13 +163,15 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
     - **Validates: Requirements 5.1, 5.2, 5.3, 5.4**
 
   - [x] 5.7 Implement power-up activation and effects
-    - Accelerate: multiply player's ball velocity by multiplier, set accelerated flag
     - Freeze: freeze opponent's ball
     - Darken: add active effect for opponent client rendering
+    - Widen_gap: double gap size temporarily for easier scoring
+    - Block_gap: close gap entirely temporarily to prevent scoring
+    - Slot-based activation via A/S/D keys (activates specific slot index 0/1/2)
     - Track effect duration, expire after configured time (±1 tick tolerance)
     - Reset duration if same type activated on same target
-    - Reject activation if queue empty (return empty_queue error)
-    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8_
+    - Reject activation if slot is empty (return empty_queue error)
+    - _Requirements: 6.1, 6.2, 6.3, 6.4, 6.5, 6.6, 6.7, 6.8, 6.9_
 
   - [x]* 5.8 Write property test for effect duration bound
     - **Property 7: Effect Duration Bound**
@@ -222,7 +224,7 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
 
   - [x] 8.2 Implement disconnection and reconnection handling
     - Pause physics, match timer, and power-up spawning on disconnect
-    - Start 30-second reconnection timer
+    - Start 15-second reconnection timer
     - Resume from exact state on reconnect
     - Declare connected player as winner on timeout
     - _Requirements: 9.5, 9.6, 9.7_
