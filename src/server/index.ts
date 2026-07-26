@@ -315,10 +315,7 @@ export function createServer(port: number) {
   return { app, httpServer: server, io, roomManager, rateLimiter };
 }
 
-// If this file is run directly (not imported), start the server
-const isMainModule = process.argv[1]?.endsWith('index.ts') || process.argv[1]?.endsWith('index.js');
-if (isMainModule) {
-  const PORT = parseInt(process.env.PORT || '3000', 10);
-  const { httpServer } = createServer(PORT);
-  console.log(`Soccer PvP server listening on port ${PORT}`);
-}
+// Start the server
+const PORT = parseInt(process.env.PORT || '3000', 10);
+createServer(PORT);
+console.log(`Soccer PvP server listening on port ${PORT}`);
