@@ -135,6 +135,38 @@ tutorialTabs.forEach(tab => {
   });
 });
 
+// --- Power Tutorial Navigation ---
+const powerPrevBtn = document.getElementById('power-prev') as HTMLButtonElement;
+const powerNextBtn = document.getElementById('power-next') as HTMLButtonElement;
+const powersGrid = document.getElementById('powers-grid');
+let currentPowerIndex = 0;
+
+function updatePowerNav(): void {
+  if (!powersGrid) return;
+  const cards = powersGrid.querySelectorAll('.power-card');
+  cards.forEach((card, i) => {
+    card.classList.toggle('visible', i === currentPowerIndex);
+  });
+  powerPrevBtn.classList.toggle('hidden', currentPowerIndex === 0);
+  powerNextBtn.classList.toggle('hidden', currentPowerIndex === cards.length - 1);
+}
+
+if (powerPrevBtn && powerNextBtn) {
+  powerPrevBtn.addEventListener('click', () => {
+    if (currentPowerIndex > 0) {
+      currentPowerIndex--;
+      updatePowerNav();
+    }
+  });
+  powerNextBtn.addEventListener('click', () => {
+    const cards = powersGrid?.querySelectorAll('.power-card') || [];
+    if (currentPowerIndex < cards.length - 1) {
+      currentPowerIndex++;
+      updatePowerNav();
+    }
+  });
+}
+
 // --- Power Activation Helper ---
 function emitActivateSlot(slotIndex: number): void {
   if (myPlayerIndex < 0) return;

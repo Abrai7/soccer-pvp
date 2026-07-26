@@ -375,29 +375,14 @@
 
     .powers-grid {
       display: flex;
-      gap: 16px;
-      overflow-x: auto;
-      padding: 12px 4px;
-      scroll-snap-type: x mandatory;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
       width: 100%;
     }
 
-    .powers-grid::-webkit-scrollbar {
-      height: 6px;
-    }
-
-    .powers-grid::-webkit-scrollbar-track {
-      background: #0a0a1a;
-      border-radius: 3px;
-    }
-
-    .powers-grid::-webkit-scrollbar-thumb {
-      background: #444;
-      border-radius: 3px;
-    }
-
     .power-card {
-      display: flex;
+      display: none;
       flex-direction: column;
       align-items: center;
       gap: 12px;
@@ -405,17 +390,45 @@
       border: 1px solid #333;
       border-radius: 12px;
       padding: 28px 24px;
-      min-width: 100%;
-      min-height: 520px;
+      width: 100%;
+      max-width: 400px;
+      min-height: 480px;
       text-align: center;
-      scroll-snap-align: start;
-      flex-shrink: 0;
       justify-content: center;
     }
 
+    .power-card.visible {
+      display: flex;
+    }
+
+    .power-nav-btn {
+      width: 44px;
+      height: 44px;
+      font-size: 22px;
+      background: #0f3460;
+      color: #eee;
+      border: 1px solid #444;
+      border-radius: 50%;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .power-nav-btn:hover {
+      background: #1a5276;
+    }
+
+    .power-nav-btn.hidden {
+      visibility: hidden;
+    }
+
     .power-card .power-icon {
-      height: 300px;
-      min-height: 300px;
+      width: 250px;
+      height: 250px;
+      min-width: 250px;
+      min-height: 250px;
       flex-shrink: 0;
       border-radius: 12px;
       object-fit: contain;
@@ -647,8 +660,9 @@
       </div>
       <div class="tutorial-content" id="tutorial-powers" style="display: none;">
         <h3>Power-Ups</h3>
-        <div class="powers-grid">
-          <div class="power-card">
+        <div class="powers-grid" id="powers-grid">
+          <button class="power-nav-btn hidden" id="power-prev">‹</button>
+          <div class="power-card visible">
             <img class="power-icon" src="./assets/powers/freeze.png" alt="Freeze" />
             <div class="power-info">
               <span class="power-name">Freeze</span>
@@ -728,6 +742,7 @@
             </div>
             <span class="power-emoji">🧲</span>
           </div>
+          <button class="power-nav-btn" id="power-next">›</button>
         </div>
       </div>
       <button id="back-from-tutorial">Back to Lobby</button>
