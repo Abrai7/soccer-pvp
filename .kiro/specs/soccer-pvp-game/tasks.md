@@ -293,6 +293,7 @@ Implement a browser-based real-time multiplayer soccer game with authoritative s
 
 ## Notes
 
+- Post-implementation changes: Physics tuned (gravity 320, friction 0.997, restitution 0.97), 6 new power types added, parry mechanic added, mobile support added, username/ball selection added, goal celebration added, background field image added, TV-style scoreboard added, goal scoring requires full ball exit, power-ups persist after goals, gap resets to top on goal, opponent disconnect modal added, reconnection timeout is 15 seconds
 - Tasks marked with `*` are optional and can be skipped for faster MVP
 - Each task references specific requirements for traceability
 - Checkpoints ensure incremental validation
