@@ -94,7 +94,7 @@ const statusEl = document.getElementById('status') as HTMLParagraphElement;
 const ballRail = document.getElementById('ball-rail') as HTMLDivElement;
 
 // --- Ball Selection ---
-let selectedBall = 'Trionda';
+let selectedBall = 'ball1';
 
 ballRail.addEventListener('click', (e: MouseEvent) => {
   const target = (e.target as HTMLElement).closest('.ball-option') as HTMLElement | null;

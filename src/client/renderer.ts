@@ -7,7 +7,7 @@ fieldBackground.src = './assets/field/background.png';
 
 // --- Ball image loading ---
 const ballImages: Map<string, HTMLImageElement> = new Map();
-const BALL_TYPES = ['Trionda', 'Al_Rihla', 'Telstar'];
+const BALL_TYPES = ['ball1', 'ball2', 'ball3'];
 let ballImageLoaded = false;
 
 // Preload all ball images
@@ -18,9 +18,9 @@ for (const name of BALL_TYPES) {
   ballImages.set(name, img);
 }
 
-/** Get a ball image by name. Falls back to Trionda. */
+/** Get a ball image by name. Falls back to ball1. */
 function getBallImage(name: string): HTMLImageElement {
-  return ballImages.get(name) || ballImages.get('Trionda')!;
+  return ballImages.get(name) || ballImages.get('ball1')!;
 }
 
 // --- Ball rotation tracking ---
@@ -172,7 +172,7 @@ function drawScoreboard(ctx: CanvasRenderingContext2D, state: GameState, canvasW
 
   // Ball image (small) for P1
   const imgSize = 40;
-  const p1BallName = state.playerBalls?.[0] || 'Trionda';
+  const p1BallName = state.playerBalls?.[0] || 'ball1';
   const p1Img = getBallImage(p1BallName);
   if (p1Img.complete) {
     ctx.drawImage(p1Img, p1Left + 12, y + (barHeight - imgSize) / 2, imgSize, imgSize);
@@ -215,7 +215,7 @@ function drawScoreboard(ctx: CanvasRenderingContext2D, state: GameState, canvasW
   ctx.fillText(abbr1, p2Left + 16, y + barHeight / 2);
 
   // Ball image (small) for P2
-  const p2BallName = state.playerBalls?.[1] || 'Trionda';
+  const p2BallName = state.playerBalls?.[1] || 'ball1';
   const p2Img = getBallImage(p2BallName);
   if (p2Img.complete) {
     ctx.drawImage(p2Img, p2Left + playerSectionWidth - imgSize - 12, y + (barHeight - imgSize) / 2, imgSize, imgSize);
@@ -489,7 +489,7 @@ export function drawBalls(
 ): void {
   for (let i = 0; i < balls.length; i++) {
     const ball = balls[i];
-    const ballTypeName = playerBalls?.[i] || 'Trionda';
+    const ballTypeName = playerBalls?.[i] || 'ball1';
     const img = getBallImage(ballTypeName);
 
     ctx.save();

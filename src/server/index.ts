@@ -60,7 +60,7 @@ export function createServer(port: number) {
     // --- create_room ---
     socket.on('create_room', ({ username, ball }: { username?: string; ball?: string } = {}) => {
       const playerName = username || 'Player 1';
-      const playerBall = ball || 'Trionda';
+      const playerBall = ball || 'ball1';
       const result = roomManager.createRoom(socket.id);
       if (result.error) {
         socket.emit('error', { message: result.error });
@@ -76,7 +76,7 @@ export function createServer(port: number) {
     // --- join_room ---
     socket.on('join_room', ({ roomId, username, ball }: { roomId: string; username?: string; ball?: string }) => {
       const playerName = username || 'Player 2';
-      const playerBall = ball || 'Trionda';
+      const playerBall = ball || 'ball1';
       const result = roomManager.joinRoom(roomId, socket.id);
       if (!result.success) {
         // If room is full but there's a pending disconnect, treat as rejoin
@@ -107,8 +107,8 @@ export function createServer(port: number) {
                 playerUsernames.get(player1Id) || 'Player 2',
               ];
               const balls: [string, string] = [
-                playerBalls.get(player0Id) || 'Trionda',
-                playerBalls.get(player1Id) || 'Trionda',
+                playerBalls.get(player0Id) || 'ball1',
+                playerBalls.get(player1Id) || 'ball1',
               ];
 
               const playerIndex = room.players.indexOf(socket.id);
@@ -153,8 +153,8 @@ export function createServer(port: number) {
             playerUsernames.get(player1Id) || 'Player 2',
           ];
           const balls: [string, string] = [
-            playerBalls.get(player0Id) || 'Trionda',
-            playerBalls.get(player1Id) || 'Trionda',
+            playerBalls.get(player0Id) || 'ball1',
+            playerBalls.get(player1Id) || 'ball1',
           ];
 
           // Wire up goal scored event (Req 3.7)
@@ -289,8 +289,8 @@ export function createServer(port: number) {
         playerUsernames.get(player1Id) || 'Player 2',
       ];
       const balls: [string, string] = [
-        playerBalls.get(player0Id) || 'Trionda',
-        playerBalls.get(player1Id) || 'Trionda',
+        playerBalls.get(player0Id) || 'ball1',
+        playerBalls.get(player1Id) || 'ball1',
       ];
 
       // Restart game loop broadcasting
